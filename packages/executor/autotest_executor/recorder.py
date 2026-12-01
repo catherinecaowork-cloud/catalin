@@ -35,7 +35,16 @@ from autotest_executor.observer_collect import (
     sanitize_observation_payload,
     snapshot_dedupe_key,
 )
-from autotest_protocol import Job, RecordingSummary, Step, new_event, new_observe_snapshot_event, new_record_action_event
+from autotest_protocol import (
+    Job,
+    RecordingSummary,
+    Step,
+    new_event,
+    new_observe_snapshot_event,
+    new_record_action_event,
+    new_spy_element_event,
+    new_spy_unsupported_event,
+)
 
 from autotest_executor.browser.locator_script import locator_init_script
 
@@ -184,6 +193,10 @@ class RecordExecutor:
         self.response_summaries: list[dict[str, Any]] = []
         self._stopped = False
         self._paused = False
+        # spy 模式：job.kind == "spy"。共享登录 / 预检 / 停止轮询，
+        # 但只转发捕获事件（spy.element / spy.unsupported），不编译任何步骤。
+        self._spy = job.kind == "spy"
+        self._spy_count = 0
         self.start_url = job.site.base_url
         self._record_origin: tuple[str, str, int | None] | None = None
         self._snapshot_seq = 0
@@ -235,7 +248,7 @@ class RecordExecutor:
         self._emit(
             "run.start",
             run_id=self.job.run_id,
-            kind="record",
+            kind="spy" if self._spy else "record",
             headless=False,
             base_url=self.job.site.base_url,
         )
@@ -262,18 +275,27 @@ class RecordExecutor:
             # 输入框里的「/」只是 placeholder，没填就等于空路径，以前会一直停在空白页。
             self._goto_start()
             apply_main_only_layout(self.session.page)
-            self._arm_response_capture()
             self._arm_recorder()
-            self._panel_dock = open_recorder_dock(
-                self.session.playwright,
-                self.session.page,
-                self.client.server,
-                self.job.run_id,
-                self.start_url,
-                self.job.record_intent or "",
-            )
-            self._wait_until_stop()
-            summary = self._compile_and_capture()
+            if self._spy:
+                self._emit(
+                    "log",
+                    level="info",
+                    message="对象捕获已就绪：悬停查看高亮，右键捕获元素",
+                )
+                self._wait_until_stop()
+                summary = {"captures": self._spy_count}
+            else:
+                self._arm_response_capture()
+                self._panel_dock = open_recorder_dock(
+                    self.session.playwright,
+                    self.session.page,
+                    self.client.server,
+                    self.job.run_id,
+                    self.start_url,
+                    self.job.record_intent or "",
+                )
+                self._wait_until_stop()
+                summary = self._compile_and_capture()
         except HeadedNotSupported as exc:
             self._emit("log", level="error", message=str(exc), reason="headed_not_supported")
             status = "error"
@@ -345,8 +367,9 @@ class RecordExecutor:
             data={"url": self.start_url},
             screenshot=self._capture("record_goto"),
         )
-        self._emit("log", level="info", message=f"开始录制：{self.start_url}")
-        self._capture_observation_snapshot("navigation")
+        self._emit("log", level="info", message=f"开始{'对象捕获' if self._spy else '录制'}：{self.start_url}")
+        if not self._spy:
+            self._capture_observation_snapshot("navigation")
 
     def _arm_response_capture(self) -> None:
         """起始页就绪后才监听，登录流量不会进入编译上下文。"""
@@ -388,8 +411,11 @@ class RecordExecutor:
         # 顺序不能改：recorder.js 一装上就会调 __atpEmit，binding 还没注册事件直接丢。
         # add_init_script 只管后续导航，当前这一页必须手动 evaluate。
         self.session.context.expose_binding("__atpEmit", self._on_emit)
-        combined = _LOCATOR_JS + "\n" + _OBSERVER_SNAPSHOT_JS + "\n" + _RECORDER_JS
+        spy_prefix = "window.__atpSpyMode = true;\n" if self._spy else ""
+        combined = spy_prefix + _LOCATOR_JS + "\n" + _OBSERVER_SNAPSHOT_JS + "\n" + _RECORDER_JS
         self.session.context.add_init_script(script=combined)
+        if self._spy:
+            self.session.page.evaluate(spy_prefix)
         self.session.page.evaluate(_LOCATOR_JS)
         self.session.page.evaluate(_OBSERVER_SNAPSHOT_JS)
         self.session.page.evaluate(_RECORDER_JS)
@@ -509,6 +535,9 @@ class RecordExecutor:
         if payload.get("type") == "stop":
             self._stopped = True
             return
+        if self._spy:
+            self._ingest_spy_event(payload)
+            return
         if payload.get("type") == "observe_snapshot":
             self._ingest_observation_snapshot(payload)
             return
@@ -516,6 +545,43 @@ class RecordExecutor:
         if isinstance(payload, dict) and self._is_live_action(payload):
             self._post_record_action(payload)
         self._push_live_progress()
+
+    def _ingest_spy_event(self, payload: dict[str, Any]) -> None:
+        """spy 会话只转发捕获事件到控制面，不攒编译上下文。
+
+        事件走同一条 run 事件流（SSE + 快照补齐），控制台据此攒捕获篮。"""
+        event_type = str(payload.get("type") or "")
+        if event_type not in {"spy.element", "spy.unsupported"}:
+            return
+        self._spy_count += 1
+        if event_type == "spy.element":
+            target = payload.get("target") if isinstance(payload.get("target"), dict) else {}
+            candidates = target.get("candidates") if isinstance(target.get("candidates"), list) else []
+            data = {
+                "capture_index": self._spy_count,
+                "text": _bounded_text(payload.get("text"), 256),
+                "label": _bounded_text(
+                    (payload.get("context") or {}).get("label")
+                    if isinstance(payload.get("context"), dict)
+                    else None,
+                    128,
+                ),
+                # target 原样转发（含 fingerprint / scope / widget），
+                # 入库时由对象 API 按 Target 校验；这里不替用户做删改。
+                "target": _sanitize_value(target),
+                "context": _sanitize_value(payload.get("context")),
+            }
+            event = new_spy_element_event(**data)
+        else:
+            data = {
+                "capture_index": self._spy_count,
+                "reason": _bounded_text(payload.get("reason"), 256),
+            }
+            event = new_spy_unsupported_event(**data)
+        try:
+            self.client.post_events(self.job.run_id, [event])
+        except Exception as exc:  # noqa: BLE001
+            self._emit("log", level="warn", message=f"捕获事件上报失败：{exc}")
 
     def _ingest_observation_snapshot(self, payload: dict[str, Any]) -> None:
         if self._snapshot_count >= _MAX_SNAPSHOTS:
@@ -574,7 +640,7 @@ class RecordExecutor:
             try:
                 page.evaluate(
                     "(n) => window.__atpRecorder && window.__atpRecorder.setCount(n)",
-                    len(self.events),
+                    self._spy_count if self._spy else len(self.events),
                 )
             except Exception:
                 pass

@@ -1,4 +1,4 @@
-import { CircleDot, Clock, Globe, Play, Terminal, type LucideIcon } from "lucide-react";
+import { CircleDot, Clock, Crosshair, Globe, Play, Terminal, type LucideIcon } from "lucide-react";
 
 import type { ModuleKind } from "../../types";
 
@@ -8,4 +8,5 @@ export const MODULE_ICONS: Record<ModuleKind, LucideIcon> = {
   run: Play,
   history: Clock,
   log: Terminal,
+  spy: Crosshair,
 };

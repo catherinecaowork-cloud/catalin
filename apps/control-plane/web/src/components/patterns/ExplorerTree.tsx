@@ -1,9 +1,9 @@
-import { ChevronDown, ChevronRight, FileText, Folder, Layers, PlayCircle, Search } from "lucide-react";
+import { Box, ChevronDown, ChevronRight, FileText, Folder, Layers, PlayCircle, Search } from "lucide-react";
 import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 
 import { cn, EmptyState } from "../ui";
 
-export type ExplorerNodeKind = "folder" | "flow" | "suite" | "run" | "draft" | "site";
+export type ExplorerNodeKind = "folder" | "flow" | "suite" | "run" | "draft" | "site" | "object";
 
 export type ExplorerNode = {
   id: string;
@@ -79,6 +79,7 @@ const LEAF_ICONS: Partial<Record<ExplorerNodeKind, typeof FileText>> = {
   run: PlayCircle,
   draft: FileText,
   site: Folder,
+  object: Box,
 };
 
 function NodeIcon({ kind }: { kind: ExplorerNodeKind }) {

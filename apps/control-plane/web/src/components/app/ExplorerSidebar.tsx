@@ -1,9 +1,10 @@
-import { FolderInput, RefreshCw, Trash2 } from "lucide-react";
+import { Crosshair, FolderInput, RefreshCw, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { useHistoryContext } from "../../context/HistoryContext";
 import { useRunContext } from "../../context/RunContext";
-import type { Flow, Suite } from "../../types";
+import type { useObjects } from "../../hooks/useObjects";
+import type { Flow, Suite, UiObject } from "../../types";
 import { flowListSub, isConfirmedFlow } from "../../utils/flow";
 import { ConfirmModal } from "../patterns/ConfirmModal";
 import { FlowExplorerContextMenu } from "../patterns/FlowExplorerContextMenu";
@@ -22,6 +23,8 @@ type Props = {
   onOpenRun: (runId: string, title: string, headed: boolean) => void;
   onOpenRunModule: () => void;
   onRefreshWorkers: () => void;
+  onOpenSpy: () => void;
+  objectsState: ReturnType<typeof useObjects>;
 };
 
 export function ExplorerSidebar({
@@ -29,6 +32,8 @@ export function ExplorerSidebar({
   onOpenRun,
   onOpenRunModule,
   onRefreshWorkers,
+  onOpenSpy,
+  objectsState,
 }: Props) {
   const ctx = useRunContext();
   const history = useHistoryContext();
@@ -38,11 +43,12 @@ export function ExplorerSidebar({
   const [contextMenu, setContextMenu] = useState<
     | { kind: "flow"; flow: Flow; x: number; y: number }
     | { kind: "suite"; suite: Suite; x: number; y: number }
+    | { kind: "object"; object: UiObject; x: number; y: number }
     | null
   >(null);
   const [setupModalFlow, setSetupModalFlow] = useState<Flow | null>(null);
   const [renameTarget, setRenameTarget] = useState<
-    { kind: "flow"; flow: Flow } | { kind: "suite"; suite: Suite } | null
+    { kind: "flow"; flow: Flow } | { kind: "suite"; suite: Suite } | { kind: "object"; object: UiObject } | null
   >(null);
   const { ask, confirmProps } = useConfirmDialog();
 
@@ -116,9 +122,27 @@ export function ExplorerSidebar({
       };
     });
 
+    const objectNodes: ExplorerNode[] = objectsState.objects.map((object) => ({
+      id: object.id,
+      kind: "object",
+      label: object.name,
+      sub: object.key,
+      markColor: "var(--c-site)",
+      onContextMenu: (event) => {
+        setContextMenu({ kind: "object", object, x: event.clientX, y: event.clientY });
+      },
+    }));
+
     return [
       { id: "folder-flows", kind: "folder", label: "测试用例", children: flowNodes },
       { id: "folder-suites", kind: "folder", label: "套件", children: suiteNodes },
+      {
+        id: "folder-objects",
+        kind: "folder",
+        label: "对象库",
+        sub: objectNodes.length ? String(objectNodes.length) : undefined,
+        children: objectNodes,
+      },
       {
         id: "folder-runs",
         kind: "folder",
@@ -130,6 +154,7 @@ export function ExplorerSidebar({
   }, [
     ctx,
     history,
+    objectsState.objects,
     onOpenRun,
     onOpenRunModule,
     picked,
@@ -137,6 +162,15 @@ export function ExplorerSidebar({
 
   const filterActions = (
     <>
+      <button
+        type="button"
+        className="explorer-icon-btn"
+        title="捕获对象入库（开窗右键捕获）"
+        aria-label="捕获对象入库"
+        onClick={onOpenSpy}
+      >
+        <Crosshair size={14} strokeWidth={2} aria-hidden />
+      </button>
       <button
         type="button"
         className="explorer-icon-btn"
@@ -245,6 +279,33 @@ export function ExplorerSidebar({
           onClose={() => setContextMenu(null)}
         />
       ) : null}
+      {contextMenu?.kind === "object" ? (
+        <FlowExplorerContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          onRename={() => setRenameTarget({ kind: "object", object: contextMenu.object })}
+          onDelete={() =>
+            ask({
+              title: "删除对象",
+              message: `删除对象「${contextMenu.object.name}」？引用它的步骤将无法解析。`,
+              variant: "danger",
+              onConfirm: () => {
+                void objectsState
+                  .deleteObject(contextMenu.object.id)
+                  .then(() => objectsState.refresh())
+                  .catch((err) =>
+                    ctx.onLog(
+                      `删除对象失败：${err instanceof Error ? err.message : String(err)}`,
+                      "error",
+                    ),
+                  );
+              },
+            })
+          }
+          deleteLabel="删除对象"
+          onClose={() => setContextMenu(null)}
+        />
+      ) : null}
       <PromptModal
         open={renameTarget != null}
         title="修改名称"
@@ -254,7 +315,9 @@ export function ExplorerSidebar({
             ? renameTarget.flow.name
             : renameTarget?.kind === "suite"
               ? renameTarget.suite.name
-              : ""
+              : renameTarget?.kind === "object"
+                ? renameTarget.object.name
+                : ""
         }
         confirmLabel="保存"
         onCancel={() => setRenameTarget(null)}
@@ -262,8 +325,18 @@ export function ExplorerSidebar({
           if (!renameTarget) return;
           if (renameTarget.kind === "flow") {
             await ctx.renameFlow(renameTarget.flow, name);
-          } else {
+          } else if (renameTarget.kind === "suite") {
             await ctx.renameSuite(renameTarget.suite, name);
+          } else {
+            await objectsState
+              .updateObject(renameTarget.object.id, { name })
+              .then(() => objectsState.refresh())
+              .catch((err) =>
+                ctx.onLog(
+                  `修改对象失败：${err instanceof Error ? err.message : String(err)}`,
+                  "error",
+                ),
+              );
           }
           setRenameTarget(null);
         }}

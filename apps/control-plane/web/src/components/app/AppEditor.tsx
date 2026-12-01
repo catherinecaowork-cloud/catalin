@@ -1,19 +1,22 @@
 import { Clock, Play } from "lucide-react";
 
-import type { EditorTab, Worker } from "../../types";
+import type { Credential, EditorTab, Worker } from "../../types";
 import { MODULES } from "../../types";
-import { parseRecTabId, parseRunTabId } from "../../utils/tabs";
+import { parseRecTabId, parseRunTabId, parseSpyTabId } from "../../utils/tabs";
 import { ModuleToolbar, ModuleToolbarGroup, ModuleToolbarLabel } from "../patterns/ModuleToolbar";
 import { EditorLayout, EditorPlaceholder, EditorView } from "../layout/EditorLayout";
 import { StartPage } from "../layout/StartPage";
 import { RecordEditorBody } from "../record/RecordEditorBody";
 import { RunWorkspace } from "../run/RunWorkspace";
+import { SpyWorkspace } from "../spy/SpyWorkspace";
 import { BottomPanel } from "../layout/BottomPanel";
 
 type Props = {
   activeTab: EditorTab | null;
   activeRunId: string | null;
   activeRecRunId: string | null;
+  siteId: string | null;
+  siteCredentials: Credential[];
   workersOnline: boolean;
   workers: Worker[];
   lastHeaded: boolean;
@@ -25,6 +28,8 @@ type Props = {
   onOpenRunModule: () => void;
   onOpenHistory: () => void;
   onOpenRunRecord: (runId: string, title: string) => void;
+  onOpenSpyTab: (runId: string, title: string) => void;
+  onObjectsChanged: () => void;
   onLog: (message: string, level?: "info" | "warn" | "error") => void;
   onFollowBatch: (runId: string, title: string) => void;
   onRunEnd?: () => void;
@@ -84,6 +89,8 @@ export function AppEditor({
   activeTab,
   activeRunId,
   activeRecRunId,
+  siteId,
+  siteCredentials,
   workersOnline,
   workers,
   lastHeaded,
@@ -95,6 +102,8 @@ export function AppEditor({
   onOpenRunModule,
   onOpenHistory,
   onOpenRunRecord,
+  onOpenSpyTab,
+  onObjectsChanged,
   onLog,
   onFollowBatch,
   onRunEnd,
@@ -134,6 +143,19 @@ export function AppEditor({
           workersOnline={workersOnline}
           workers={workers}
           onLog={onLog}
+        />
+      );
+    }
+
+    if (activeTab.kind === "spy") {
+      return (
+        <SpyWorkspace
+          siteId={siteId}
+          runId={parseSpyTabId(activeTab.id)}
+          credentials={siteCredentials}
+          onLog={onLog}
+          onOpenSpyTab={onOpenSpyTab}
+          onObjectsChanged={onObjectsChanged}
         />
       );
     }

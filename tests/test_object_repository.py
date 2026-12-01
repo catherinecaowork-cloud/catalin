@@ -6,6 +6,7 @@ import tempfile
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -174,3 +175,75 @@ def test_resolve_unknown_object_raises() -> None:
     step = Step(id="s1", action="click", object_id="ghost")
     with pytest.raises(ObjectNotFound):
         resolve_steps_objects([step], {})
+
+
+# ---------------------------------------------------------------- Spy 捕获载荷
+
+
+def _spy_capture(target: dict) -> dict:
+    """构造一条 spy.element 事件载荷（与执行器 _ingest_spy_event 转发口径一致）。"""
+    return {
+        "capture_index": 1,
+        "text": "保存",
+        "label": "保存",
+        "target": target,
+        "context": {"label": "保存", "scope": {"kind": "modal", "name": "新建款式"}},
+    }
+
+
+def test_spy_capture_target_validates_with_fingerprint() -> None:
+    """捕获载荷的 target 部分必须能无损映射为 Target（含指纹退路）。"""
+    payload = _spy_capture(
+        {
+            "candidates": [
+                {"kind": "text", "value": "保存"},
+                {"kind": "css", "value": ".modal button.save"},
+            ],
+            "scope": {"kind": "modal", "name": "新建款式", "css": ".modal"},
+            "widget": "button",
+            "panel": None,
+            "trigger_css": None,
+            "fingerprint": {
+                "tag": "button",
+                "role": "button",
+                "name": "保存",
+                "text": "保存",
+                "section": "新建款式",
+                "index": 1,
+            },
+        }
+    )
+    target = Target.model_validate(payload["target"])
+    assert [c.kind for c in target.candidates] == ["text", "css"]
+    assert target.fingerprint is not None
+    assert target.fingerprint.name == "保存"
+    assert target.fingerprint.section == "新建款式"
+    assert target.scope is not None and target.scope.name == "新建款式"
+
+
+def test_spy_capture_without_fingerprint_still_valid() -> None:
+    """指纹可为空（元素没有语义特征）；入库仍合法，自愈退路不可用由控制台标注。"""
+    payload = _spy_capture(
+        {"candidates": [{"kind": "css", "value": "#submit"}], "fingerprint": None}
+    )
+    target = Target.model_validate(payload["target"])
+    assert target.fingerprint is None
+
+
+def test_spy_capture_requires_candidates() -> None:
+    """没有候选的捕获不是合法对象——右键在无候选元素上应报 unsupported 而不是入库。"""
+    payload = _spy_capture({"candidates": []})
+    with pytest.raises(ValidationError):
+        Target.model_validate(payload["target"])
+
+
+def test_spy_event_types_are_known() -> None:
+    """spy 事件必须落在协议 EventType 里，否则 post_events 会被 Literal 拒掉。"""
+    from autotest_protocol import EventType, new_spy_element_event, new_spy_unsupported_event
+
+    assert "spy.element" in EventType.__args__
+    assert "spy.unsupported" in EventType.__args__
+    event = new_spy_element_event(capture_index=1, target={"candidates": [{"kind": "css", "value": "#x"}]})
+    assert event.type == "spy.element"
+    event = new_spy_unsupported_event(reason="iframe 内的元素暂不支持")
+    assert event.type == "spy.unsupported"

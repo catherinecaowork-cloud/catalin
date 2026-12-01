@@ -14,6 +14,7 @@ import { RecordProvider } from "./context/RecordContext";
 import { RunProvider, useRunContext } from "./context/RunContext";
 import { useAiConfig } from "./hooks/useAiConfig";
 import { useLog } from "./hooks/useLog";
+import { useObjects } from "./hooks/useObjects";
 import { useSites } from "./hooks/useSites";
 import { useWorker } from "./hooks/useWorker";
 import type { EditorTab, ModuleKind } from "./types";
@@ -25,6 +26,7 @@ import {
   parseRunTabId,
   recTabId,
   runTabId,
+  spyTabId,
 } from "./utils/tabs";
 
 type WorkbenchProps = {
@@ -80,6 +82,7 @@ function AppWorkbenchBody({
 }: WorkbenchProps & { sitesState: ReturnType<typeof useSites> }) {
   const worker = useWorker(onLog);
   const ai = useAiConfig(onLog);
+  const objectsState = useObjects(sitesState.selectedSiteId, onLog);
   const { notifyRunFinished } = useHistoryContext();
   const [recordModalOpen, setRecordModalOpen] = useState(false);
   const [editorTabs, setEditorTabs] = useState<EditorTab[]>([]);
@@ -130,6 +133,16 @@ function AppWorkbenchBody({
     setEditorTabs((prev) => {
       if (prev.some((tab) => tab.id === tabId)) return prev;
       return [...prev, { id: tabId, kind: "record", title }];
+    });
+    setActiveTabId(tabId);
+  }, []);
+
+  const openSpyTab = useCallback((runId: string, title: string) => {
+    const tabId = spyTabId(runId);
+    setLastHeaded(true);
+    setEditorTabs((prev) => {
+      if (prev.some((tab) => tab.id === tabId)) return prev;
+      return [...prev, { id: tabId, kind: "spy", title }];
     });
     setActiveTabId(tabId);
   }, []);
@@ -198,6 +211,8 @@ function AppWorkbenchBody({
               onOpenRun={openRunTab}
               onOpenRunModule={() => openModule("run")}
               onRefreshWorkers={() => void worker.refresh()}
+              onOpenSpy={() => openModule("spy")}
+              objectsState={objectsState}
             />
           }
           editor={
@@ -205,6 +220,8 @@ function AppWorkbenchBody({
               activeTab={activeTab}
               activeRunId={activeRunId}
               activeRecRunId={activeRecRunId}
+              siteId={sitesState.selectedSiteId}
+              siteCredentials={sitesState.credentials}
               workersOnline={worker.online}
               workers={worker.workers}
               lastHeaded={lastHeaded}
@@ -216,6 +233,8 @@ function AppWorkbenchBody({
               onOpenRunModule={() => openModule("run")}
               onOpenHistory={() => openModule("history")}
               onOpenRunRecord={openRunTab}
+              onOpenSpyTab={openSpyTab}
+              onObjectsChanged={() => void objectsState.refresh()}
               onLog={onLog}
               onFollowBatch={(runId, title) => openRunTab(runId, title, lastHeaded)}
               onRunEnd={notifyRunFinished}

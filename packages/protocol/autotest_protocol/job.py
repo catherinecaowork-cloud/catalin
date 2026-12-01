@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from autotest_protocol.data_strategy import EnvironmentRef
 from autotest_protocol.dsl import Flow
 
-JobKind = Literal["replay", "api", "inspect", "record"]
+JobKind = Literal["replay", "api", "inspect", "record", "spy"]
 
 
 class ProbeConfig(BaseModel):

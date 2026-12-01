@@ -176,7 +176,7 @@ class WorkerDaemon:
     def _dispatch(self, job: Job) -> str:
         if job.kind == "inspect":
             return InspectExecutor(self.client, job, self.workspace).execute()
-        if job.kind == "record":
+        if job.kind in ("record", "spy"):
             return RecordExecutor(self.client, job, self.workspace).execute()
         return RunExecutor(self.client, job, self.workspace).execute()
 
@@ -186,4 +186,6 @@ class WorkerDaemon:
             return "踩点"
         if job.kind == "record":
             return "录制"
+        if job.kind == "spy":
+            return "对象捕获"
         return "开窗" if not job.options.headless else "无头"

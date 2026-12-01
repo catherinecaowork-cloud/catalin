@@ -5,6 +5,77 @@
 
 ---
 
+## 2026-12-01（对象库 Spy：右键捕获 → 捕获篮 → 入库）
+
+### 一句话状态
+
+`object-spy-ui` change 代码全落地：新增 job kind `spy`，执行器开窗后**悬停高亮 + 右键捕获**
+（候选 + 语义指纹 + 所在浮层，iframe / canvas 明确拒绝），控制台「捕获篮」补 key 勾候选后
+批量入库，Explorer 出现「对象库」分组。**零新表、零新协议字段**——入库走既有对象 API，
+停止走既有 run control，事件走既有 run 事件流。`pytest tests/` 150 passed。
+
+### 做了什么
+
+1. **协议**（`job.py` / `events.py`）：`JobKind` 加 `"spy"`；`EventType` 加
+   `spy.element` / `spy.unsupported` 与两个构造函数。`Job` 复用 `record_start_path` /
+   `auth` / `RunOptions`，不新增字段。
+2. **执行器**（`recorder.js` + `recorder.py` + `worker.py`）：
+   - JS 侧 `window.__atpSpyMode` 分支：emit 网关只放行 `spy.*` 和 `stop`（正常操作
+     一概不产生事件）；悬停 `data-atp-spy-hover` 描边高亮；`contextmenu` 捕获
+     preventDefault + stopPropagation（原生右键菜单不弹）；badge 变「对象捕获 N 个」。
+   - `RecordExecutor` 加 `_spy` 分支：共享登录 / 站点放行预检 / 停止轮询，只转发捕获
+     事件（`_ingest_spy_event`，`_sanitize_value` 脱敏），`run.end` summary 带
+     `captures` 计数；spy 模式不开录制 dock、不编译任何步骤。
+3. **控制面**（`api/objects.py` + `schemas.py`）：`POST /sites/{site_id}/spy/start`
+   （headless 必须 False，`required_labels=["headed"]`）与
+   `GET /sites/{site_id}/spy/{run_id}`（按 RunEvent seq 重建捕获篮，断线 / 刷新后补齐）。
+   事件经既有 `POST /runs/{run_id}/events` 落库（seq、redact、SSE 同链路）。
+4. **控制台**（`web/src`）：`useObjects` hook；`ExplorerTree` 加 `object` 节点 +
+   「对象库」分组（右键改名 / 删除）；`SpyWorkspace`（轮询捕获攒篮，复用
+   `record-live-grid` 四列网格，行展开编辑 key/name/勾选候选，409 行内标错不整单失败）；
+   入口在 Explorer 搜索栏「捕获」按钮 + spy 模块 tab。
+
+### 验证
+
+- `ruff check --no-cache` 全过（注意：`.ruff_cache` 目录被沙箱用户写坏过，
+  本机直接跑 `ruff check .` 会报「拒绝访问」临时文件——用 `--no-cache` 绕）
+- `pytest tests/` → **150 passed**（含新增：`test_spy_api.py` 6 条 API 层；
+  `test_object_repository.py` +4 条载荷→Target 映射；`selftest_object_spy.py`
+  收编进 `test_selftests.py`）
+- `scripts/selftest_object_spy.py` → 11 条断言全过：右键捕获（候选 + 指纹 + Target 映射）、
+  正常操作零事件、canvas / iframe 拒绝、悬停高亮、右键菜单拦截
+- web：`tsc --noEmit` 干净，`npm run build` 成功
+
+### 踩到的坑
+
+- **Playwright evaluate 的裸语句串会被当函数体调用**：selftest 的桩
+  `window.__atpEmit = (payload) => ...` 直接 evaluate 会自己产出一条 `null` 事件，
+  桩必须写成显式 IIFE `(() => {...})()`。
+- **iframe 内右键的检测靠「脚本注入进子 frame」**：生产链路 `add_init_script` +
+  `expose_binding` 都是 context 级、天然覆盖子 frame；自测里要手动给每个 frame
+  注入并转发事件到主 frame，否则 iframe 场景测不到。
+- `contextmenu` handler 里 `stopPropagation` 会让事件回不到冒泡阶段——自测里
+  检查 `defaultPrevented` 的监听器也必须挂 capture 阶段。
+- 控制面 `RunEvent` 的字段是 `seq` + `ts`（不是 `created_at`），插入事件行要自带 seq。
+
+### 工作区状态
+
+本轮改动均未提交。涉及：协议（`job.py`、`events.py`、`__init__.py`）、执行器
+（`recorder.js`、`recorder.py`、`worker.py`）、控制面（`api/objects.py`、`schemas.py`）、
+控制台（`types.ts`、`tabs.ts`、`useObjects.ts`、`ExplorerTree.tsx`、`ExplorerSidebar.tsx`、
+`AppEditor.tsx`、`App.tsx`、`moduleIcons.tsx`、`theme.css`、`spy/` 两文件、
+`static/dist/*` 构建产物）、测试（3 个文件）、文档（README、restructure-plan、本文件）、
+`openspec/changes/object-spy-ui/`。
+
+### 下一步
+
+1. 4.2 手工链路：本机起控制台 + worker，开 Spy 真点三下（需要带桌面的环境）
+2. 4.3 真站验收（141/福瑞丝）：捕获 4 个 PO 卡片控件入库 + 步骤改绑 `object_id`
+   回放——顺带喂指纹阈值样本（10-27 遗留）
+3. 真站「现录」验收仍是排期第一闸（环境问题，worker 迁 99 网段待定）
+
+---
+
 ## 2026-10-29（开窗尺寸修复 + 站点放行预检 + 顶栏环境切换器）
 
 ### 一句话状态
