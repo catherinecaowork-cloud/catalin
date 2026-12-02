@@ -30,10 +30,11 @@ type Props = {
   onSelectAll?: () => void;
 };
 
-function matchesFilter(node: ExplorerNode, filter: string): boolean {
+function matchesFilter(node: ExplorerNode, filter: string, pathLabel = ""): boolean {
   const q = filter.trim().toLowerCase();
   if (!q) return true;
-  const hay = `${node.label} ${node.sub ?? ""}`.toLowerCase();
+  // 命中自身或命中祖先路径都算(搜「冒烟」能命中冒烟分组下的叶子)
+  const hay = `${pathLabel}${node.label} ${node.sub ?? ""}`.toLowerCase();
   return hay.includes(q);
 }
 
@@ -41,22 +42,23 @@ function filterExplorerNodes(nodes: ExplorerNode[], filter: string): ExplorerNod
   const q = filter.trim();
   if (!q) return nodes;
 
-  const walk = (items: ExplorerNode[]): ExplorerNode[] => {
+  const walk = (items: ExplorerNode[], pathPrefix: string): ExplorerNode[] => {
     const out: ExplorerNode[] = [];
     for (const node of items) {
+      const pathLabel = `${pathPrefix}${node.label} `;
       if (node.children) {
-        const children = walk(node.children);
-        if (children.length || matchesFilter(node, q)) {
+        const children = walk(node.children, pathLabel);
+        if (children.length || matchesFilter(node, q, pathPrefix)) {
           out.push({ ...node, children });
         }
         continue;
       }
-      if (matchesFilter(node, q)) out.push(node);
+      if (matchesFilter(node, q, pathPrefix)) out.push(node);
     }
     return out;
   };
 
-  return walk(nodes);
+  return walk(nodes, "");
 }
 
 function defaultExpandedIds(nodes: ExplorerNode[]): Set<string> {

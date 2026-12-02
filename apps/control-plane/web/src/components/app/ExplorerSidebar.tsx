@@ -55,7 +55,34 @@ export function ExplorerSidebar({
   const picked = history.selected.size;
 
   const nodes = useMemo((): ExplorerNode[] => {
-    const flowNodes: ExplorerNode[] = ctx.flows.map((flow) => ({
+    // 冒烟流程按「冒烟 · A > B > C」分层成真树形;其余流程保持平铺。
+    // 名字里的 > 只是字符,树形折叠在 ExplorerTree 已有,这里只做组装。
+    const SMOKE_PREFIX = "冒烟 · ";
+    const plainFlows: Flow[] = [];
+    const smokeRoot = new Map<string, Map<string, Flow[]>>();
+    // 两层结构:模块 → 子模块(可为空) → 流程;三层以上的尾段并入子模块名
+    for (const flow of ctx.flows) {
+      if (!flow.name.startsWith(SMOKE_PREFIX)) {
+        plainFlows.push(flow);
+        continue;
+      }
+      const segments = flow.name.slice(SMOKE_PREFIX.length).split(/\s*>\s*/);
+      if (segments.length < 2) {
+        plainFlows.push(flow);
+        continue;
+      }
+      const module = segments[0];
+      const rest = segments.slice(1);
+      const sub = rest.length > 1 ? rest.slice(0, -1).join(" > ") : "";
+      const leafName = rest[rest.length - 1];
+      if (!smokeRoot.has(module)) smokeRoot.set(module, new Map());
+      const subMap = smokeRoot.get(module)!;
+      const key = sub || "";
+      if (!subMap.has(key)) subMap.set(key, []);
+      subMap.get(key)!.push({ ...flow, name: leafName });
+    }
+
+    const flowNode = (flow: Flow): ExplorerNode => ({
       id: flow.id,
       kind: "flow",
       label: flow.name,
@@ -80,7 +107,54 @@ export function ExplorerSidebar({
         ctx.setSelectedFlowId(flow.id);
         setContextMenu({ kind: "flow", flow, x: event.clientX, y: event.clientY });
       },
-    }));
+    });
+
+    const flowNodes: ExplorerNode[] = plainFlows.map(flowNode);
+
+    // 「冒烟」总文件夹:模块 → 子模块 → 流程
+    const smokeFolder: ExplorerNode | null = smokeRoot.size
+      ? {
+          id: "folder-smoke",
+          kind: "folder",
+          label: "冒烟",
+          sub: `${ctx.flows.filter((f) => f.name.startsWith(SMOKE_PREFIX)).length} 条`,
+          children: Array.from(smokeRoot.entries()).map(([moduleName, subMap]) => {
+            const direct = subMap.get("") ?? [];
+            const nested = Array.from(subMap.entries())
+              .filter(([subName]) => subName !== "")
+              .map(([subName, flows]) => ({
+                id: `smoke-${moduleName}-${subName}`,
+                kind: "folder" as const,
+                label: subName,
+                sub: `${flows.length} 条`,
+                children: flows.map(flowNode),
+              }));
+            // 直接挂在模块下的叶子(如 款式 > 款式工序):并入一个与模块同名的子文件夹,
+            // 避免叶子和文件夹混在一层
+            return {
+              id: `smoke-${moduleName}`,
+              kind: "folder" as const,
+              label: moduleName,
+              sub: direct.length
+                ? `${direct.length + nested.reduce((n, f) => n + f.children.length, 0)} 条`
+                : `${nested.reduce((n, f) => n + f.children.length, 0)} 条`,
+              children: [
+                ...(direct.length
+                  ? [
+                      {
+                        id: `smoke-${moduleName}-direct`,
+                        kind: "folder" as const,
+                        label: moduleName,
+                        children: direct.map(flowNode),
+                      },
+                    ]
+                  : []),
+                ...nested,
+              ],
+            };
+          }),
+        }
+      : null;
 
     const suiteNodes: ExplorerNode[] = ctx.suites.map((suite) => ({
       id: suite.id,
@@ -134,7 +208,12 @@ export function ExplorerSidebar({
     }));
 
     return [
-      { id: "folder-flows", kind: "folder", label: "测试用例", children: flowNodes },
+      {
+        id: "folder-flows",
+        kind: "folder",
+        label: "测试用例",
+        children: smokeFolder ? [...flowNodes, smokeFolder] : flowNodes,
+      },
       { id: "folder-suites", kind: "folder", label: "套件", children: suiteNodes },
       {
         id: "folder-objects",
