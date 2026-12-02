@@ -186,6 +186,7 @@ function AppWorkbenchBody({
               onLog={onLog}
               onLaunchRecord={() => setRecordModalOpen(true)}
               onOpenRun={() => openModule("run")}
+              onOpenReport={() => openModule("report")}
             />
           }
           status={

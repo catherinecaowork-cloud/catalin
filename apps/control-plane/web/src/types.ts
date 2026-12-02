@@ -71,6 +71,38 @@ export type RunRecord = {
   created_at: string;
 };
 
+export type ReportStep = {
+  seq: number;
+  step_id: string;
+  label: string;
+  action: string;
+  status: string;
+  message: string;
+  elapsed_ms: number;
+  screenshot?: string | null;
+};
+
+export type ReportData = {
+  overview: {
+    run_id: string;
+    run_kind: string;
+    flow_name: string;
+    site_name: string;
+    status: string;
+    verdict: string;
+    started_at: string;
+    finished_at: string;
+    duration_seconds: number;
+    counts: { passed: number; failed: number; skipped: number };
+    total_steps: number;
+  };
+  steps: ReportStep[];
+  charts: {
+    status_counts: { passed: number; failed: number; skipped: number; total?: number };
+    step_durations: Array<{ label: string; ms: number; status: string }>;
+  };
+};
+
 export type RunStep = {
   stepId: string;
   label: string;
@@ -191,7 +223,7 @@ export type Worker = {
   platform: string;
 };
 
-export type ModuleKind = "site" | "record" | "run" | "history" | "log" | "spy";
+export type ModuleKind = "site" | "record" | "run" | "history" | "log" | "spy" | "report";
 
 export type EditorTab = {
   id: string;
@@ -257,4 +289,5 @@ export const MODULES: Record<
   history: { title: "历史", color: "var(--c-history)", description: "运行记录与产物" },
   log: { title: "日志", color: "var(--c-log)", description: "底栏实时输出" },
   spy: { title: "对象捕获", color: "var(--c-site)", description: "右键捕获页面元素，登记进对象库" },
+  report: { title: "报告", color: "var(--c-history)", description: "运行总结、图表与报告导出" },
 };

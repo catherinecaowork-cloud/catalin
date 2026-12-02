@@ -1,4 +1,4 @@
-import { CircleDot, Pause, Play, Square } from "lucide-react";
+import { BarChart3, CircleDot, Pause, Play, Square } from "lucide-react";
 import { useState } from "react";
 
 import { useRecordContext } from "../../context/RecordContext";
@@ -14,9 +14,10 @@ type Props = {
   onLog: (message: string, level?: "info" | "warn" | "error") => void;
   onLaunchRecord: () => void;
   onOpenRun: () => void;
+  onOpenReport: () => void;
 };
 
-export function MainToolbar({ sitesState, onLog, onLaunchRecord, onOpenRun }: Props) {
+export function MainToolbar({ sitesState, onLog, onLaunchRecord, onOpenRun, onOpenReport }: Props) {
   const record = useRecordContext();
   const recording = record.stage === "busy";
   // 「当前环境」是工作区级状态：explorer / 执行 / 历史 / 录制默认值都跟着它走。
@@ -90,6 +91,19 @@ export function MainToolbar({ sitesState, onLog, onLaunchRecord, onOpenRun }: Pr
             <Play size={13} strokeWidth={2} aria-hidden />
           </span>
           <span className="main-toolbar-label">运行</span>
+        </button>
+
+        <button
+          type="button"
+          className="main-toolbar-action run"
+          title="报告"
+          aria-label="报告"
+          onClick={onOpenReport}
+        >
+          <span className="main-toolbar-icon">
+            <BarChart3 size={13} strokeWidth={2} aria-hidden />
+          </span>
+          <span className="main-toolbar-label">报告</span>
         </button>
       </div>
 

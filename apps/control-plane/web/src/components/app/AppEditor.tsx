@@ -7,6 +7,7 @@ import { ModuleToolbar, ModuleToolbarGroup, ModuleToolbarLabel } from "../patter
 import { EditorLayout, EditorPlaceholder, EditorView } from "../layout/EditorLayout";
 import { StartPage } from "../layout/StartPage";
 import { RecordEditorBody } from "../record/RecordEditorBody";
+import { ReportWorkspace } from "../report/ReportWorkspace";
 import { RunWorkspace } from "../run/RunWorkspace";
 import { SpyWorkspace } from "../spy/SpyWorkspace";
 import { BottomPanel } from "../layout/BottomPanel";
@@ -158,6 +159,10 @@ export function AppEditor({
           onObjectsChanged={onObjectsChanged}
         />
       );
+    }
+
+    if (activeTab.kind === "report") {
+      return <ReportWorkspace onLog={onLog} />;
     }
 
     return <ModulePlaceholder tab={activeTab} />;

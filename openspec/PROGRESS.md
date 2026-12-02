@@ -5,6 +5,46 @@
 
 ---
 
+## 2026-12-02（测试报告模块：总结 + 图表 + HTML 导出）
+
+### 一句话状态
+
+`report-export` change 代码全落地：每次运行 → 一份报告（确定性总结文案 + 通过率环形 /
+状态分布 / 步骤耗时三张纯 SVG 图 + 步骤明细表），控制台顶栏新增「报告」模块实时查看，
+**一键导出自包含单文件 HTML**（内联 CSS + SVG，零外部依赖，离线可开，截图链接同内网可点）。
+零新表零新依赖；数据只来自 Run + step.end 事件。真实运行数据端到端验证 + 导出截图核对通过。
+
+### 做了什么
+
+1. **聚合**（`domain/reports.py`）：`build_report()` 产出 overview/steps/charts；
+   总结是确定性规则（「N 步通过 / 失败集中在 X」），不调模型
+2. **导出**（`domain/report_html.py` + `api/reports.py`）：`GET /reports/{run_id}`
+   （JSON，控制台画图）与 `GET /reports/{run_id}/export`（attachment 下载）；
+   文件名 ASCII 兜底 + RFC 5987 `filename*` 带中文名
+3. **控制台**（`report/ReportWorkspace.tsx`）：运行下拉（最近 100 条终态运行）→
+   结论卡 + 四格数字卡 + 三张 SVG 图 + 步骤表；顶栏 MainToolbar「报告」入口
+
+### 验证
+
+- `pytest tests/test_report_api.py` 3 条 + `test_spy_api.py` 复跑 → 9 passed
+- 真实运行（冒烟·智能报表）拉报告 + 导出 HTML 落盘，Playwright 截图核对：
+  布局/三张图/表格全部正常渲染
+- `tsc --noEmit` 干净；`npm run build` 成功
+
+### 踩到的坑
+
+- **`Content-Disposition` 是 latin-1**：中文文件名直接进头会 `UnicodeEncodeError`，
+  ASCII 文件名兜底 + `filename*=UTF-8''<quoted>` 才能带中文名
+- 导出带 `attachment` 头，浏览器导航到该 URL 触发下载而非渲染；离线核对用
+  `file://` 打开落盘文件
+
+### 下一步
+
+1. 130 条菜单冒烟推进 active 后，日闸全量回归的报告即在此模块逐 run 查看/导出
+2. 将来要跨 run 趋势看板（通过率曲线）或定时邮件，加在同一条 `build_report` 链路上
+
+---
+
 ## 2026-12-01（对象库 Spy：右键捕获 → 捕获篮 → 入库）
 
 ### 一句话状态
