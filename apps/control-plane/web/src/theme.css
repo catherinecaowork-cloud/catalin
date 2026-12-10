@@ -34,6 +34,8 @@
   --bg-failed: #ffebee;
   --bg-warn: #fff3e0;
   --shadow: rgba(0, 0, 0, 0.1);
+  --inset-hi: rgba(255, 255, 255, 0.55);
+  --veil: rgba(255, 255, 255, 0.4);
   --titlebar-h: 34px;
   --sidebar-w: 272px;
 }
@@ -72,7 +74,7 @@ body {
   flex: none;
   background: var(--bg-toolbar);
   border-bottom: 1px solid var(--border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 1px 0 var(--inset-hi);
   overflow: visible;
   position: relative;
   z-index: 20;
@@ -481,7 +483,7 @@ body {
 .statusbits-tools:focus-within {
   opacity: 1;
   border-color: var(--border-light);
-  background: rgba(255, 255, 255, 0.4);
+  background: var(--veil);
 }
 
 .statusbits .bar-btn-icon.active {
@@ -575,7 +577,7 @@ body {
   padding: 2px;
   border: 1px solid var(--border-light);
   border-radius: var(--radius);
-  background: rgba(255, 255, 255, 0.45);
+  background: var(--veil);
 }
 
 .main-toolbar-group.primary {
@@ -3740,7 +3742,7 @@ img.shot {
   flex-wrap: wrap;
 }
 
-/* ---------------------------------------------------------------- ���󲶻�Spy�� */
+/* ---------------------------------------------------------------- ���󲶻�Spy�� */
 
 .spy-workspace {
   display: flex;
@@ -3835,7 +3837,7 @@ img.shot {
   gap: 6px;
 }
 
-/* ---------------------------------------------------------------- ���Ա��� */
+/* ---------------------------------------------------------------- ���Ա��� */
 
 .report-workspace {
   display: flex;
@@ -3992,3 +3994,224 @@ img.shot {
 .report-status.passed { color: #2f9e57; font-weight: 600; }
 .report-status.failed, .report-status.error { color: #d04545; font-weight: 600; }
 .report-status.skipped { color: #c98d2f; font-weight: 600; }
+
+/* ============================================================
+ * UI 自定义风格(change ui-themes)
+ * classic 为默认(不设 data-theme);其余按 html[data-theme] 覆盖 token。
+ * ============================================================ */
+
+/* --- 外观下拉 --- */
+.theme-picker {
+  position: relative;
+  display: flex;
+}
+
+.theme-picker-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-section);
+  font: inherit;
+  cursor: pointer;
+}
+.theme-picker-btn:hover,
+.theme-picker-btn:focus-visible {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.theme-picker-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 60;
+  min-width: 218px;
+  padding: 4px;
+  background: var(--bg-editor);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px var(--shadow);
+}
+
+.theme-picker-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.theme-picker-item:hover {
+  background: var(--bg-hover);
+}
+.theme-picker-item.active {
+  background: var(--bg-selected);
+}
+
+.theme-picker-swatches {
+  display: flex;
+  gap: 2px;
+  flex: none;
+}
+.theme-picker-swatch {
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+}
+
+.theme-picker-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.theme-picker-name {
+  font-weight: 600;
+}
+.theme-picker-desc {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* --- 暗夜 --- */
+html[data-theme="dark"] {
+  --bg-workbench: #252526;
+  --bg-panel: #2d2d30;
+  --bg-toolbar: #333333;
+  --bg-editor: #1e1e1e;
+  --bg-input: #1e1e1e;
+  --border-light: #3c3c3c;
+  --panel-2: #383838;
+  --border: #4a4a4a;
+  --text: #d4d4d4;
+  --text-section: #b0b0b0;
+  --muted: #8a8a8a;
+  --pass: #6abf6e;
+  --fail: #ef5350;
+  --warn: #ffa726;
+  --c-site: #4aa3e8;
+  --c-record: #e57373;
+  --c-run: #6abf6e;
+  --c-history: #9db4c0;
+  --c-log: #8aa8b6;
+  --accent: #4aa3e8;
+  --bg-selected: #094771;
+  --bg-hover: #37373d;
+  --bg-running: #1b3a1f;
+  --bg-failed: #3a1b1b;
+  --bg-warn: #3a2a10;
+  --shadow: rgba(0, 0, 0, 0.55);
+  --inset-hi: rgba(255, 255, 255, 0.06);
+  --veil: rgba(255, 255, 255, 0.07);
+}
+html[data-theme="dark"] body { color-scheme: dark; }
+
+/* --- 高对比 --- */
+html[data-theme="contrast"] {
+  --bg-workbench: #000000;
+  --bg-panel: #0a0a0a;
+  --bg-toolbar: #141414;
+  --bg-editor: #000000;
+  --bg-input: #000000;
+  --border-light: #6e6e6e;
+  --panel-2: #1c1c1c;
+  --border: #9e9e9e;
+  --text: #ffffff;
+  --text-section: #e0e0e0;
+  --muted: #cfcfcf;
+  --pass: #00e676;
+  --fail: #ff5252;
+  --warn: #ffab40;
+  --c-site: #4dabf7;
+  --c-record: #ff8a80;
+  --c-run: #00e676;
+  --c-history: #cfd8dc;
+  --c-log: #b0bec5;
+  --accent: #4dabf7;
+  --bg-selected: #003d66;
+  --bg-hover: #1f1f1f;
+  --bg-running: #002d1a;
+  --bg-failed: #3d0000;
+  --bg-warn: #3d2e00;
+  --shadow: rgba(0, 0, 0, 0.8);
+  --inset-hi: rgba(255, 255, 255, 0.18);
+  --veil: rgba(255, 255, 255, 0.1);
+}
+html[data-theme="contrast"] body { color-scheme: dark; }
+
+/* --- 护眼米色 --- */
+html[data-theme="sepia"] {
+  --bg-workbench: #e6d9b8;
+  --bg-panel: #efe4c8;
+  --bg-toolbar: #e3d5b0;
+  --bg-editor: #f8f2df;
+  --bg-input: #fdfaf0;
+  --border-light: #d3c39a;
+  --panel-2: #e0d0a8;
+  --border: #bfa97c;
+  --text: #3e2f1c;
+  --text-section: #5a4632;
+  --muted: #7a6650;
+  --pass: #4a7c2f;
+  --fail: #a93226;
+  --warn: #b35c00;
+  --c-site: #946b2d;
+  --c-record: #a9532c;
+  --c-run: #4a7c2f;
+  --c-history: #5a5040;
+  --c-log: #6b6350;
+  --accent: #946b2d;
+  --bg-selected: #e2d3a4;
+  --bg-hover: #eadfc2;
+  --bg-running: #dde8c2;
+  --bg-failed: #ecd0c2;
+  --bg-warn: #f0e0bc;
+  --shadow: rgba(80, 60, 20, 0.16);
+  --inset-hi: rgba(255, 255, 255, 0.5);
+  --veil: rgba(255, 255, 255, 0.4);
+}
+html[data-theme="sepia"] body { color-scheme: light; }
+
+/* --- 海蓝 --- */
+html[data-theme="ocean"] {
+  --bg-workbench: #dfe7ee;
+  --bg-panel: #e6edf3;
+  --bg-toolbar: #d6e0e9;
+  --bg-editor: #f4f8fb;
+  --bg-input: #ffffff;
+  --border-light: #c3d0dc;
+  --panel-2: #d0dce6;
+  --border: #a5b8c8;
+  --text: #17303f;
+  --text-section: #37546a;
+  --muted: #5d7a90;
+  --pass: #1b7f4d;
+  --fail: #c0392b;
+  --warn: #b65f00;
+  --c-site: #0f5e8c;
+  --c-record: #c0392b;
+  --c-run: #1b7f4d;
+  --c-history: #37546a;
+  --c-log: #46647a;
+  --accent: #0f5e8c;
+  --bg-selected: #cfe5f5;
+  --bg-hover: #e2eaf0;
+  --bg-running: #d9eddf;
+  --bg-failed: #f3dbd9;
+  --bg-warn: #f6e8d4;
+  --shadow: rgba(23, 48, 63, 0.14);
+  --inset-hi: rgba(255, 255, 255, 0.6);
+  --veil: rgba(255, 255, 255, 0.45);
+}
+html[data-theme="ocean"] body { color-scheme: light; }

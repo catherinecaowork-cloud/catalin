@@ -1,8 +1,9 @@
-import { BarChart3, CircleDot, Pause, Play, Square } from "lucide-react";
-import { useState } from "react";
+import { BarChart3, CircleDot, Check, Palette, Pause, Play, Square } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import { useRecordContext } from "../../context/RecordContext";
 import type { useSites } from "../../hooks/useSites";
+import { THEMES, applyTheme, isThemeId, THEME_STORAGE_KEY, type ThemeId } from "../../themes";
 import { RecordEnvironmentsModal } from "../record/RecordEnvironmentsModal";
 import { RecordEnvPicker } from "../record/RecordEnvPicker";
 import { cn } from "../ui";
@@ -22,6 +23,37 @@ export function MainToolbar({ sitesState, onLog, onLaunchRecord, onOpenRun, onOp
   const recording = record.stage === "busy";
   // 「当前环境」是工作区级状态：explorer / 执行 / 历史 / 录制默认值都跟着它走。
   const [envManageOpen, setEnvManageOpen] = useState(false);
+  // 外观风格(UI 自定义模块)
+  const [theme, setTheme] = useState<ThemeId>(() => {
+    const stored = localStorage.getItem(THEME_STORAGE_KEY);
+    return isThemeId(stored) ? stored : "classic";
+  });
+  const [themeOpen, setThemeOpen] = useState(false);
+  const themeRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!themeOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (themeRef.current && !themeRef.current.contains(e.target as Node)) {
+        setThemeOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setThemeOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [themeOpen]);
+
+  const pickTheme = (id: ThemeId) => {
+    setTheme(id);
+    applyTheme(id);
+    setThemeOpen(false);
+  };
 
   return (
     <div className="main-toolbar titlebar-toolbar" role="toolbar" aria-label="主操作">
@@ -105,6 +137,46 @@ export function MainToolbar({ sitesState, onLog, onLaunchRecord, onOpenRun, onOp
           </span>
           <span className="main-toolbar-label">报告</span>
         </button>
+
+        <div className="theme-picker" ref={themeRef}>
+          <button
+            type="button"
+            className="theme-picker-btn"
+            title="外观风格"
+            aria-label="外观风格"
+            aria-haspopup="listbox"
+            aria-expanded={themeOpen}
+            onClick={() => setThemeOpen((v) => !v)}
+          >
+            <Palette size={13} strokeWidth={2} aria-hidden />
+            <span>外观</span>
+          </button>
+          {themeOpen ? (
+            <div className="theme-picker-pop" role="listbox" aria-label="外观风格">
+              {THEMES.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="option"
+                  aria-selected={theme === t.id}
+                  className={cn("theme-picker-item", theme === t.id && "active")}
+                  onClick={() => pickTheme(t.id)}
+                >
+                  <span className="theme-picker-swatches" aria-hidden>
+                    {t.swatches.map((c) => (
+                      <span key={c} className="theme-picker-swatch" style={{ background: c }} />
+                    ))}
+                  </span>
+                  <span className="theme-picker-meta">
+                    <span className="theme-picker-name">{t.name}</span>
+                    <span className="theme-picker-desc">{t.desc}</span>
+                  </span>
+                  {theme === t.id ? <Check size={13} strokeWidth={2.2} aria-hidden /> : null}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
       </div>
 
       <RecordEnvironmentsModal
