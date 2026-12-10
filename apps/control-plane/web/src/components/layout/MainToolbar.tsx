@@ -1,9 +1,31 @@
-import { BarChart3, CircleDot, Check, Palette, Pause, Play, Square } from "lucide-react";
+import {
+  BarChart3,
+  CircleDot,
+  Check,
+  LayoutGrid,
+  Palette,
+  Pause,
+  PanelsTopLeft,
+  Maximize2,
+  Play,
+  Square,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { useRecordContext } from "../../context/RecordContext";
 import type { useSites } from "../../hooks/useSites";
-import { THEMES, applyTheme, isThemeId, THEME_STORAGE_KEY, type ThemeId } from "../../themes";
+import {
+  LAYOUTS,
+  LAYOUT_STORAGE_KEY,
+  THEMES,
+  THEME_STORAGE_KEY,
+  applyLayout,
+  applyTheme,
+  isLayoutId,
+  isThemeId,
+  type LayoutId,
+  type ThemeId,
+} from "../../themes";
 import { RecordEnvironmentsModal } from "../record/RecordEnvironmentsModal";
 import { RecordEnvPicker } from "../record/RecordEnvPicker";
 import { cn } from "../ui";
@@ -23,10 +45,14 @@ export function MainToolbar({ sitesState, onLog, onLaunchRecord, onOpenRun, onOp
   const recording = record.stage === "busy";
   // 「当前环境」是工作区级状态：explorer / 执行 / 历史 / 录制默认值都跟着它走。
   const [envManageOpen, setEnvManageOpen] = useState(false);
-  // 外观风格(UI 自定义模块)
+  // 外观风格 + 布局模式(UI 自定义模块)
   const [theme, setTheme] = useState<ThemeId>(() => {
     const stored = localStorage.getItem(THEME_STORAGE_KEY);
     return isThemeId(stored) ? stored : "classic";
+  });
+  const [layout, setLayout] = useState<LayoutId>(() => {
+    const stored = localStorage.getItem(LAYOUT_STORAGE_KEY);
+    return isLayoutId(stored) ? stored : "ide";
   });
   const [themeOpen, setThemeOpen] = useState(false);
   const themeRef = useRef<HTMLDivElement>(null);
@@ -52,7 +78,17 @@ export function MainToolbar({ sitesState, onLog, onLaunchRecord, onOpenRun, onOp
   const pickTheme = (id: ThemeId) => {
     setTheme(id);
     applyTheme(id);
-    setThemeOpen(false);
+  };
+
+  const pickLayout = (id: LayoutId) => {
+    setLayout(id);
+    applyLayout(id);
+  };
+
+  const LAYOUT_ICONS: Record<LayoutId, typeof PanelsTopLeft> = {
+    ide: PanelsTopLeft,
+    web: LayoutGrid,
+    focus: Maximize2,
   };
 
   return (
@@ -152,7 +188,8 @@ export function MainToolbar({ sitesState, onLog, onLaunchRecord, onOpenRun, onOp
             <span>外观</span>
           </button>
           {themeOpen ? (
-            <div className="theme-picker-pop" role="listbox" aria-label="外观风格">
+            <div className="theme-picker-pop" role="dialog" aria-label="外观设置">
+              <div className="theme-picker-section">风格</div>
               {THEMES.map((t) => (
                 <button
                   key={t.id}
@@ -174,6 +211,29 @@ export function MainToolbar({ sitesState, onLog, onLaunchRecord, onOpenRun, onOp
                   {theme === t.id ? <Check size={13} strokeWidth={2.2} aria-hidden /> : null}
                 </button>
               ))}
+              <div className="theme-picker-section">布局</div>
+              {LAYOUTS.map((l) => {
+                const Icon = LAYOUT_ICONS[l.id];
+                return (
+                  <button
+                    key={l.id}
+                    type="button"
+                    role="option"
+                    aria-selected={layout === l.id}
+                    className={cn("theme-picker-item", layout === l.id && "active")}
+                    onClick={() => pickLayout(l.id)}
+                  >
+                    <span className="theme-picker-icon" aria-hidden>
+                      <Icon size={15} strokeWidth={2} />
+                    </span>
+                    <span className="theme-picker-meta">
+                      <span className="theme-picker-name">{l.name}</span>
+                      <span className="theme-picker-desc">{l.desc}</span>
+                    </span>
+                    {layout === l.id ? <Check size={13} strokeWidth={2.2} aria-hidden /> : null}
+                  </button>
+                );
+              })}
             </div>
           ) : null}
         </div>

@@ -4084,6 +4084,27 @@ img.shot {
   font-size: 11px;
 }
 
+.theme-picker-section {
+  padding: 6px 8px 2px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.theme-picker-icon {
+  width: 13px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-section);
+}
+.theme-picker-item.active .theme-picker-icon {
+  color: var(--accent);
+}
+
 /* --- 暗夜 --- */
 html[data-theme="dark"] {
   --bg-workbench: #252526;
@@ -4215,3 +4236,112 @@ html[data-theme="ocean"] {
   --veil: rgba(255, 255, 255, 0.45);
 }
 html[data-theme="ocean"] body { color-scheme: light; }
+
+/* ============================================================
+ * 布局模式(ui-themes 2):ide 为默认(不设 data-layout)
+ * ============================================================ */
+
+/* --- Web 网页风:双行顶栏、胶囊标签、圆角卡片 --- */
+html[data-layout="web"] {
+  --radius: 7px;
+}
+html[data-layout="web"] body {
+  font-size: 13px;
+}
+html[data-layout="web"] .titlebar {
+  height: auto;
+  min-height: 48px;
+  flex-wrap: wrap;
+  padding: 4px 12px 0;
+  gap: 2px 8px;
+  box-shadow: none;
+  border-bottom: 1px solid var(--border-light);
+}
+html[data-layout="web"] .brand {
+  align-self: center;
+  font-size: 13px;
+  gap: 7px;
+  padding: 0 4px 0 0;
+}
+html[data-layout="web"] .brand-name {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+html[data-layout="web"] .main-toolbar {
+  align-self: center;
+  background: transparent;
+  border: 0;
+  padding: 0 0 4px;
+}
+html[data-layout="web"] .statusbits {
+  order: 5;
+  margin-left: auto;
+  align-self: center;
+  padding-bottom: 4px;
+}
+html[data-layout="web"] .tabstrip {
+  order: 10;
+  flex-basis: 100%;
+  min-height: 34px;
+  padding: 0 4px;
+  border-top: 1px solid var(--border-light);
+  gap: 2px;
+  align-items: center;
+}
+html[data-layout="web"] .etab {
+  height: 26px;
+  margin: 4px 0;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 12px;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+html[data-layout="web"] .etab:hover:not(.active) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+html[data-layout="web"] .etab.active {
+  background: var(--bg-selected);
+  color: var(--accent);
+  border-color: transparent;
+  font-weight: 600;
+}
+html[data-layout="web"] .workbench {
+  padding: 14px;
+  gap: 14px;
+}
+html[data-layout="web"] .sidebar {
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  box-shadow: 0 1px 4px var(--shadow);
+  overflow: hidden;
+}
+html[data-layout="web"] .side-head {
+  border-radius: 10px 10px 0 0;
+}
+html[data-layout="web"] .workbench-main {
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  box-shadow: 0 1px 4px var(--shadow);
+  overflow: hidden;
+}
+
+/* --- 专注极简:隐藏资源树,内容全宽 --- */
+html[data-layout="focus"] .sidebar {
+  display: none !important;
+}
+html[data-layout="focus"] .brand-name {
+  display: none;
+}
+html[data-layout="focus"] .titlebar {
+  height: 38px;
+}
+html[data-layout="focus"] .etab {
+  padding: 0 10px;
+  font-size: 11px;
+}
+html[data-layout="focus"] .workbench {
+  padding: 0;
+}

@@ -12,6 +12,14 @@
 - [x] 2.2 MainToolbar 右端「外观」下拉(色板预览 + 即选即生效),localStorage 持久化(`atp-theme`)
 - [x] 2.3 `index.html` 内联防闪变脚本(首屏前设 data-theme)
 
+## 4. 布局模式(同 change 扩展)
+
+- [x] 4.1 themes.ts 增加 LayoutId/LAYOUTS/applyLayout,localStorage(`atp-layout`)
+- [x] 4.2 MainToolbar 外观弹层加「布局」分组(IDE 工作台/Web 网页风/专注极简),即选即生效
+- [x] 4.3 theme.css 追加 `html[data-layout="web"|"focus"]` 变换:web=双行顶栏/胶囊标签/圆角卡片/13px 字号;focus=隐藏资源树全宽
+- [x] 4.4 index.html 防闪变脚本同步应用 data-layout
+- [x] 4.5 tsc + build 干净,与主题可自由组合
+
 ## 3. 验证
 
 - [x] 3.1 `tsc --noEmit`、`npm run build` 干净
