@@ -4389,7 +4389,7 @@ html[data-theme="ocean"] input,
 html[data-theme="ocean"] select,
 html[data-theme="ocean"] .btn {
   border-radius: 6px;
-
+}
 
 /* ============================================================
  * 布局模式(整站外壳):ide 为默认(不设 data-layout)
