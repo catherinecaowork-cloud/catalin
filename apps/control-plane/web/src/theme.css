@@ -4136,7 +4136,40 @@ html[data-theme="dark"] {
   --inset-hi: rgba(255, 255, 255, 0.06);
   --veil: rgba(255, 255, 255, 0.07);
 }
-html[data-theme="dark"] body { color-scheme: dark; }
+/* 暗夜·形态:代码感等宽标题 + 紧凑 + 无圆角锐利边 */
+html[data-theme="dark"] body {
+  color-scheme: dark;
+  font-size: 12px;
+  font-family: "Cascadia Code", "Consolas", "Segoe UI", "Microsoft YaHei", monospace;
+  letter-spacing: 0.01em;
+}
+html[data-theme="dark"] .titlebar {
+  height: 40px;
+}
+html[data-theme="dark"] .brand-name {
+  font-family: "Cascadia Code", "Consolas", monospace;
+  font-weight: 700;
+}
+html[data-theme="dark"] .etab {
+  border-top-width: 2px;
+  border-radius: 0;
+  padding: 0 14px;
+  text-transform: none;
+}
+html[data-theme="dark"] .sidebar {
+  border-right: 2px solid var(--border);
+}
+html[data-theme="dark"] .side-head {
+  font-family: "Cascadia Code", "Consolas", monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+html[data-theme="dark"] button,
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] .btn {
+  border-radius: 0;
+}
 
 /* --- 高对比 --- */
 html[data-theme="contrast"] {
@@ -4169,7 +4202,45 @@ html[data-theme="contrast"] {
   --inset-hi: rgba(255, 255, 255, 0.18);
   --veil: rgba(255, 255, 255, 0.1);
 }
-html[data-theme="contrast"] body { color-scheme: dark; }
+/* 高对比·形态:加大字号加粗线条,可访问性拉满 */
+html[data-theme="contrast"] body {
+  color-scheme: dark;
+  font-size: 14px;
+  font-weight: 500;
+}
+html[data-theme="contrast"] .titlebar {
+  height: 46px;
+  border-bottom: 2px solid #ffffff;
+}
+html[data-theme="contrast"] .brand-name {
+  font-weight: 800;
+  font-size: 14px;
+}
+html[data-theme="contrast"] .etab {
+  font-size: 13px;
+  font-weight: 600;
+  border-top-width: 3px;
+  padding: 0 16px;
+}
+html[data-theme="contrast"] .sidebar {
+  border-right: 2px solid var(--border);
+}
+html[data-theme="contrast"] .side-head {
+  font-size: 13px;
+  font-weight: 700;
+}
+html[data-theme="contrast"] button,
+html[data-theme="contrast"] input,
+html[data-theme="contrast"] select,
+html[data-theme="contrast"] .btn {
+  border-width: 2px;
+  border-radius: 0;
+  font-weight: 600;
+}
+html[data-theme="contrast"] .tree-row,
+html[data-theme="contrast"] .node-label {
+  font-weight: 600;
+}
 
 /* --- 护眼米色 --- */
 html[data-theme="sepia"] {
@@ -4201,8 +4272,44 @@ html[data-theme="sepia"] {
   --shadow: rgba(80, 60, 20, 0.16);
   --inset-hi: rgba(255, 255, 255, 0.5);
   --veil: rgba(255, 255, 255, 0.4);
+  --radius: 9px;
 }
-html[data-theme="sepia"] body { color-scheme: light; }
+/* 护眼米色·形态:纸质感衬线标题 + 宽松行距 + 圆润 */
+html[data-theme="sepia"] body {
+  color-scheme: light;
+  font-size: 13px;
+  line-height: 1.5;
+}
+html[data-theme="sepia"] .titlebar {
+  height: 44px;
+  box-shadow: none;
+  border-bottom: 1px solid var(--border);
+}
+html[data-theme="sepia"] .brand-name {
+  font-family: Georgia, "Times New Roman", "SimSun", serif;
+  font-size: 14px;
+  font-style: italic;
+}
+html[data-theme="sepia"] .side-head {
+  font-family: Georgia, "SimSun", serif;
+  letter-spacing: 0.06em;
+}
+html[data-theme="sepia"] .etab {
+  border-radius: 8px 8px 0 0;
+  border-top-width: 3px;
+  padding: 0 14px;
+  margin-top: 4px;
+}
+html[data-theme="sepia"] button,
+html[data-theme="sepia"] input,
+html[data-theme="sepia"] select,
+html[data-theme="sepia"] .btn {
+  border-radius: 8px;
+}
+html[data-theme="sepia"] .sidebar,
+html[data-theme="sepia"] .workbench-main {
+  border-radius: 0;
+}
 
 /* --- 海蓝 --- */
 html[data-theme="ocean"] {
@@ -4234,8 +4341,55 @@ html[data-theme="ocean"] {
   --shadow: rgba(23, 48, 63, 0.14);
   --inset-hi: rgba(255, 255, 255, 0.6);
   --veil: rgba(255, 255, 255, 0.45);
+  --radius: 6px;
 }
-html[data-theme="ocean"] body { color-scheme: light; }
+/* 海蓝·形态:SaaS 仪表盘感——大圆角、飘浮面板、发丝边框 */
+html[data-theme="ocean"] body {
+  color-scheme: light;
+  font-size: 12.5px;
+  font-family: "Segoe UI Variable", "Segoe UI", "HarmonyOS Sans", "Microsoft YaHei", system-ui, sans-serif;
+}
+html[data-theme="ocean"] .titlebar {
+  height: 42px;
+  box-shadow: none;
+  background: linear-gradient(180deg, var(--bg-toolbar), var(--bg-panel));
+  border-bottom: 1px solid var(--border-light);
+}
+html[data-theme="ocean"] .brand-name {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+html[data-theme="ocean"] .etab {
+  border-radius: 6px 6px 0 0;
+  margin: 5px 3px 0;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  padding: 0 13px;
+}
+html[data-theme="ocean"] .etab.active {
+  border-color: var(--border-light);
+}
+html[data-theme="ocean"] .sidebar {
+  border-right: 1px solid var(--border-light);
+  box-shadow: 2px 0 8px var(--shadow);
+}
+html[data-theme="ocean"] .workbench {
+  gap: 10px;
+  background: linear-gradient(180deg, var(--bg-workbench), var(--bg-panel));
+  padding: 10px;
+}
+html[data-theme="ocean"] .workbench-main {
+  border-radius: 8px;
+  border: 1px solid var(--border-light);
+  box-shadow: 0 2px 10px var(--shadow);
+  overflow: hidden;
+}
+html[data-theme="ocean"] button,
+html[data-theme="ocean"] input,
+html[data-theme="ocean"] select,
+html[data-theme="ocean"] .btn {
+  border-radius: 6px;
+}
 
 /* ============================================================
  * 布局模式(ui-themes 2):ide 为默认(不设 data-layout)
