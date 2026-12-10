@@ -32,9 +32,9 @@ export function applyTheme(id: ThemeId): void {
   localStorage.setItem(THEME_STORAGE_KEY, id);
 }
 
-/* ---------- 布局模式(ui-themes 2) ---------- */
+/* ---------- 布局模式(整站外壳,资源树位置是唯一变量) ---------- */
 
-export type LayoutId = "ide" | "web" | "focus";
+export type LayoutId = "ide" | "topnav" | "rail" | "right";
 
 export type LayoutMeta = {
   id: LayoutId;
@@ -43,9 +43,10 @@ export type LayoutMeta = {
 };
 
 export const LAYOUTS: LayoutMeta[] = [
-  { id: "ide", name: "IDE 工作台", desc: "紧凑单条顶栏 + 左侧资源树(现状)" },
-  { id: "web", name: "Web 网页风", desc: "双行顶栏、胶囊标签、圆角卡片" },
-  { id: "focus", name: "专注极简", desc: "隐藏资源树,内容全宽" },
+  { id: "ide", name: "左侧资源树", desc: "顶栏 + 左侧资源树 + 中间内容(默认)" },
+  { id: "topnav", name: "顶部导航", desc: "顶栏分类入口,下拉展开资源树" },
+  { id: "rail", name: "紧凑侧栏", desc: "左侧图标轨,浮层展开资源树" },
+  { id: "right", name: "右侧资源树", desc: "资源树移到右侧,内容从左开始" },
 ];
 
 export const LAYOUT_STORAGE_KEY = "atp-layout";

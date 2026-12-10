@@ -17,6 +17,7 @@ import { useLog } from "./hooks/useLog";
 import { useObjects } from "./hooks/useObjects";
 import { useSites } from "./hooks/useSites";
 import { useWorker } from "./hooks/useWorker";
+import { applyLayout, isLayoutId, LAYOUT_STORAGE_KEY, type LayoutId } from "./themes";
 import type { EditorTab, ModuleKind } from "./types";
 import {
   isModuleTab,
@@ -88,6 +89,16 @@ function AppWorkbenchBody({
   const [editorTabs, setEditorTabs] = useState<EditorTab[]>([]);
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
   const [lastHeaded, setLastHeaded] = useState(false);
+  // 整站布局外壳(外观模块),资源树位置是唯一变量
+  const [layout, setLayout] = useState<LayoutId>(() => {
+    const stored = localStorage.getItem(LAYOUT_STORAGE_KEY);
+    return isLayoutId(stored) ? stored : "ide";
+  });
+
+  const pickLayout = useCallback((id: LayoutId) => {
+    setLayout(id);
+    applyLayout(id);
+  }, []);
 
   useEffect(() => {
     if (sitesState.error) onLog(`站点加载失败：${sitesState.error}`, "error");
@@ -100,6 +111,8 @@ function AppWorkbenchBody({
 
   const activeRunId = activeTab ? parseRunTabId(activeTab.id) : null;
   const activeRecRunId = activeTab ? parseRecTabId(activeTab.id) : null;
+  // 右侧布局需要知道当前是否在运行详情页(资源树/画面 标签互斥)
+  const runInspectorActive = activeRunId != null;
 
   const openModule = useCallback(
     (kind: ModuleKind) => {
@@ -187,6 +200,8 @@ function AppWorkbenchBody({
               onLaunchRecord={() => setRecordModalOpen(true)}
               onOpenRun={() => openModule("run")}
               onOpenReport={() => openModule("report")}
+              layout={layout}
+              onPickLayout={pickLayout}
             />
           }
           status={
@@ -205,8 +220,9 @@ function AppWorkbenchBody({
           }
         />
 
-        <Workbench
-          sidebar={
+        {/* 布局外壳:资源树位置是唯一变量,页面内容(首页/用例/录制/运行/报告)不变 */}
+        {(() => {
+          const explorer = (
             <ExplorerSidebar
               siteName={sitesState.selectedSite?.name ?? null}
               onOpenRun={openRunTab}
@@ -214,9 +230,11 @@ function AppWorkbenchBody({
               onRefreshWorkers={() => void worker.refresh()}
               onOpenSpy={() => openModule("spy")}
               objectsState={objectsState}
+              layout={layout}
+              runInspectorActive={runInspectorActive}
             />
-          }
-          editor={
+          );
+          const editor = (
             <AppEditor
               activeTab={activeTab}
               activeRunId={activeRunId}
@@ -240,8 +258,17 @@ function AppWorkbenchBody({
               onFollowBatch={(runId, title) => openRunTab(runId, title, lastHeaded)}
               onRunEnd={notifyRunFinished}
             />
+          );
+          if (layout === "topnav") {
+            return (
+              <>
+                {explorer}
+                <Workbench editor={editor} />
+              </>
+            );
           }
-        />
+          return <Workbench sidebar={explorer} editor={editor} />;
+        })()}
 
         <RecordWebModal
           open={recordModalOpen}

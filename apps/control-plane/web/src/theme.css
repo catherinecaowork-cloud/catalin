@@ -2,7 +2,7 @@
   /* Katalon 复古 IDE — 浅色 tokens */
   --bg-workbench: #f3f3f3;
   --bg-panel: #ececec;
-  --bg-toolbar: #e4e4e4;
+  --bg-toolbar: #dbdbdb;
   --bg-editor: #ffffff;
   --bg-input: #ffffff;
   --border-light: #dadada;
@@ -4389,113 +4389,221 @@ html[data-theme="ocean"] input,
 html[data-theme="ocean"] select,
 html[data-theme="ocean"] .btn {
   border-radius: 6px;
-}
+
 
 /* ============================================================
- * 布局模式(ui-themes 2):ide 为默认(不设 data-layout)
+ * 布局模式(整站外壳):ide 为默认(不设 data-layout)
+ * 资源树位置是唯一变量;页面内容(录制/运行/报告)不变。
  * ============================================================ */
 
-/* --- Web 网页风:双行顶栏、胶囊标签、圆角卡片 --- */
-html[data-layout="web"] {
-  --radius: 7px;
+.workbench {
+  position: relative;
 }
-html[data-layout="web"] body {
-  font-size: 13px;
+
+/* --- 顶部导航:分类行 + 下拉资源树 --- */
+.topnav-wrap {
+  display: flex;
+  align-items: stretch;
+  flex: none;
+  background: var(--bg-toolbar);
+  border-bottom: 1px solid var(--border);
+  padding: 0 8px;
+  position: relative;
+  z-index: 15;
 }
-html[data-layout="web"] .titlebar {
-  height: auto;
-  min-height: 48px;
-  flex-wrap: wrap;
-  padding: 4px 12px 0;
-  gap: 2px 8px;
-  box-shadow: none;
-  border-bottom: 1px solid var(--border-light);
+.topnav-cat {
+  position: relative;
 }
-html[data-layout="web"] .brand {
-  align-self: center;
-  font-size: 13px;
-  gap: 7px;
-  padding: 0 4px 0 0;
-}
-html[data-layout="web"] .brand-name {
-  font-weight: 700;
-  letter-spacing: 0.01em;
-}
-html[data-layout="web"] .main-toolbar {
-  align-self: center;
-  background: transparent;
-  border: 0;
-  padding: 0 0 4px;
-}
-html[data-layout="web"] .statusbits {
-  order: 5;
-  margin-left: auto;
-  align-self: center;
-  padding-bottom: 4px;
-}
-html[data-layout="web"] .tabstrip {
-  order: 10;
-  flex-basis: 100%;
-  min-height: 34px;
-  padding: 0 4px;
-  border-top: 1px solid var(--border-light);
-  gap: 2px;
+.topnav-cat-btn {
+  display: flex;
   align-items: center;
-}
-html[data-layout="web"] .etab {
-  height: 26px;
-  margin: 4px 0;
+  gap: 6px;
+  height: 32px;
   padding: 0 14px;
-  border: 1px solid transparent;
-  border-radius: 999px;
+  border: 0;
+  border-bottom: 2px solid transparent;
   background: transparent;
-  font-size: 12px;
-  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  color: var(--text-section);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
 }
-html[data-layout="web"] .etab:hover:not(.active) {
+.topnav-cat-btn:hover {
   background: var(--bg-hover);
   color: var(--text);
 }
-html[data-layout="web"] .etab.active {
-  background: var(--bg-selected);
+.topnav-cat-btn.active {
+  background: var(--bg-editor);
   color: var(--accent);
-  border-color: transparent;
+  border-bottom-color: var(--accent);
   font-weight: 600;
 }
-html[data-layout="web"] .workbench {
-  padding: 14px;
-  gap: 14px;
-}
-html[data-layout="web"] .sidebar {
-  border: 1px solid var(--border-light);
-  border-radius: 10px;
-  box-shadow: 0 1px 4px var(--shadow);
-  overflow: hidden;
-}
-html[data-layout="web"] .side-head {
-  border-radius: 10px 10px 0 0;
-}
-html[data-layout="web"] .workbench-main {
-  border: 1px solid var(--border-light);
-  border-radius: 10px;
-  box-shadow: 0 1px 4px var(--shadow);
+.topnav-drop {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 308px;
+  height: 56vh;
+  background: var(--bg-editor);
+  border: 1px solid var(--border);
+  border-top: 0;
+  border-radius: 0 0 8px 8px;
+  box-shadow: 0 10px 26px var(--shadow);
+  z-index: 50;
   overflow: hidden;
 }
 
-/* --- 专注极简:隐藏资源树,内容全宽 --- */
-html[data-layout="focus"] .sidebar {
-  display: none !important;
+/* --- 分类面板(顶导航下拉 / 图标轨浮层共用) --- */
+.cat-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
 }
-html[data-layout="focus"] .brand-name {
-  display: none;
-}
-html[data-layout="focus"] .titlebar {
-  height: 38px;
-}
-html[data-layout="focus"] .etab {
+.cat-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
   padding: 0 10px;
   font-size: 11px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border-light);
+  background: var(--bg-panel);
+  flex: none;
 }
-html[data-layout="focus"] .workbench {
-  padding: 0;
+.cat-panel-head b {
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+}
+.cat-panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cat-panel-foot {
+  flex: none;
+  border-top: 1px solid var(--border-light);
+}
+
+/* --- 紧凑侧栏:64px 图标轨 + 浮层资源树 --- */
+.explorer-rail-wrap {
+  display: flex;
+  flex: none;
+}
+.explorer-rail {
+  width: 64px;
+  flex: none;
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0;
+  gap: 2px;
+}
+.rail-btn {
+  width: 64px;
+  padding: 9px 0 7px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.rail-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.rail-btn.active {
+  background: var(--bg-selected);
+  color: var(--accent);
+}
+.rail-btn-label {
+  font-size: 10px;
+}
+.rail-flyout {
+  position: absolute;
+  left: 64px;
+  top: 0;
+  bottom: 0;
+  width: 308px;
+  background: var(--bg-editor);
+  border-right: 1px solid var(--border);
+  box-shadow: 6px 0 18px var(--shadow);
+  z-index: 50;
+  overflow: hidden;
+}
+
+/* --- 右侧资源树:整块右移,内容从左开始 --- */
+html[data-layout="right"] .workbench {
+  flex-direction: row-reverse;
+}
+html[data-layout="right"] .sidebar {
+  border-right: 0;
+  border-left: 1px solid var(--border);
+}
+.right-shell {
+  display: flex;
+}
+.right-pane-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border-light);
+  flex: none;
+}
+.right-pane-tabs button {
+  flex: 1;
+  height: 26px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.right-pane-tabs button:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+.right-pane-tabs button.active {
+  background: var(--bg-panel);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+/* 画面模式:面板收成窄条,运行详情的画面检查器接管右侧 */
+.right-shell.inspect {
+  width: 44px;
+}
+.right-shell.inspect .side-head,
+.right-shell.inspect .side-body,
+.right-shell.inspect .side-actions,
+.right-shell.inspect .side-foot {
+  display: none !important;
+}
+.right-shell.inspect .right-pane-tabs {
+  flex-direction: column;
+  border-bottom: 0;
+  flex: 1;
+}
+.right-shell.inspect .right-pane-tabs button {
+  flex: none;
+  height: auto;
+  width: 100%;
+  padding: 10px 0;
+  writing-mode: vertical-rl;
+  box-shadow: none;
+  border-right: 2px solid transparent;
+}
+.right-shell.inspect .right-pane-tabs button.active {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+/* 资源树模式下,运行详情右侧的画面检查器让位(不并排两列) */
+html[data-layout="right"][data-rightpane="tree"] .run-workspace .split-inspect {
+  display: none;
 }

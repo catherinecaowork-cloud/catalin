@@ -28,6 +28,15 @@
 - [x] 5.4 海蓝:SaaS 仪表盘感——渐变顶栏、浮动圆角内容卡(带阴影)、6px 中圆角、发丝边框
 - [x] 5.5 build 干净,四套形态与颜色叠加生效
 
+## 6. 整站布局外壳重做(2026-12-10 用户规格)
+
+- [x] 6.1 themes.ts 布局定义为 ide(左侧资源树,默认)/topnav(顶部导航)/rail(紧凑侧栏)/right(右侧资源树),替换旧 web/focus
+- [x] 6.2 布局状态提升到 App(受控传给 MainToolbar 外观弹层与 ExplorerSidebar);index.html 防闪变白名单同步
+- [x] 6.3 ExplorerSidebar 重构:四种外壳共享同一份树/右键菜单/弹窗状态——ide 现状;topnav 分类行+分类下拉;rail 64px 图标轨+浮层(点空白收起);right 整块右移+「资源树/画面」标签
+- [x] 6.4 right 布局与运行详情画面检查器互斥:资源树模式隐藏 .split-inspect,画面模式右栏收窄条——右侧永不并排两列
+- [x] 6.5 classic 顶栏色对齐用户口径 #DBDBDB;主按钮绿/白底面板沿用
+- [x] 6.6 tsc + build 干净
+
 ## 3. 验证
 
 - [x] 3.1 `tsc --noEmit`、`npm run build` 干净

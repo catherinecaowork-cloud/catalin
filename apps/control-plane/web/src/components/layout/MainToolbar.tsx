@@ -2,11 +2,12 @@ import {
   BarChart3,
   CircleDot,
   Check,
-  LayoutGrid,
   Palette,
-  Pause,
+  PanelLeft,
+  PanelRight,
+  PanelTop,
   PanelsTopLeft,
-  Maximize2,
+  Pause,
   Play,
   Square,
 } from "lucide-react";
@@ -16,12 +17,9 @@ import { useRecordContext } from "../../context/RecordContext";
 import type { useSites } from "../../hooks/useSites";
 import {
   LAYOUTS,
-  LAYOUT_STORAGE_KEY,
   THEMES,
   THEME_STORAGE_KEY,
-  applyLayout,
   applyTheme,
-  isLayoutId,
   isThemeId,
   type LayoutId,
   type ThemeId,
@@ -38,21 +36,27 @@ type Props = {
   onLaunchRecord: () => void;
   onOpenRun: () => void;
   onOpenReport: () => void;
+  layout: LayoutId;
+  onPickLayout: (id: LayoutId) => void;
 };
 
-export function MainToolbar({ sitesState, onLog, onLaunchRecord, onOpenRun, onOpenReport }: Props) {
+export function MainToolbar({
+  sitesState,
+  onLog,
+  onLaunchRecord,
+  onOpenRun,
+  onOpenReport,
+  layout,
+  onPickLayout,
+}: Props) {
   const record = useRecordContext();
   const recording = record.stage === "busy";
   // 「当前环境」是工作区级状态：explorer / 执行 / 历史 / 录制默认值都跟着它走。
   const [envManageOpen, setEnvManageOpen] = useState(false);
-  // 外观风格 + 布局模式(UI 自定义模块)
+  // 外观风格(UI 自定义模块);布局由 App 持有并传入
   const [theme, setTheme] = useState<ThemeId>(() => {
     const stored = localStorage.getItem(THEME_STORAGE_KEY);
     return isThemeId(stored) ? stored : "classic";
-  });
-  const [layout, setLayout] = useState<LayoutId>(() => {
-    const stored = localStorage.getItem(LAYOUT_STORAGE_KEY);
-    return isLayoutId(stored) ? stored : "ide";
   });
   const [themeOpen, setThemeOpen] = useState(false);
   const themeRef = useRef<HTMLDivElement>(null);
@@ -81,14 +85,14 @@ export function MainToolbar({ sitesState, onLog, onLaunchRecord, onOpenRun, onOp
   };
 
   const pickLayout = (id: LayoutId) => {
-    setLayout(id);
-    applyLayout(id);
+    onPickLayout(id);
   };
 
   const LAYOUT_ICONS: Record<LayoutId, typeof PanelsTopLeft> = {
     ide: PanelsTopLeft,
-    web: LayoutGrid,
-    focus: Maximize2,
+    topnav: PanelTop,
+    rail: PanelLeft,
+    right: PanelRight,
   };
 
   return (

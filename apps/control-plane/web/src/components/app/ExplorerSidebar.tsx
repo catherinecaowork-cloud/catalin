@@ -1,9 +1,10 @@
-import { Crosshair, FolderInput, RefreshCw, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Boxes, Crosshair, FolderInput, History, Layers, ListChecks, RefreshCw, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useHistoryContext } from "../../context/HistoryContext";
 import { useRunContext } from "../../context/RunContext";
 import type { useObjects } from "../../hooks/useObjects";
+import type { LayoutId } from "../../themes";
 import type { Flow, Suite, UiObject } from "../../types";
 import { flowListSub, isConfirmedFlow } from "../../utils/flow";
 import { ConfirmModal } from "../patterns/ConfirmModal";
@@ -13,7 +14,7 @@ import { ExplorerTree, type ExplorerNode } from "../patterns/ExplorerTree";
 import { PromptModal } from "../patterns/PromptModal";
 import { useConfirmDialog } from "../../hooks/useConfirmDialog";
 import { Sidebar, SidebarBody, SidebarFoot } from "../layout/Sidebar";
-import { EmptyState } from "../ui";
+import { EmptyState, cn } from "../ui";
 import { DeleteFlowModal } from "../run/DeleteFlowModal";
 import { ImportFlowsModal } from "../run/ImportFlowsModal";
 import { RunSidebarFootActions } from "../run/RunSidebar";
@@ -25,7 +26,19 @@ type Props = {
   onRefreshWorkers: () => void;
   onOpenSpy: () => void;
   objectsState: ReturnType<typeof useObjects>;
+  layout: LayoutId;
+  /** 当前激活标签是否为运行详情(右侧布局需要 资源树/画面 标签互斥) */
+  runInspectorActive: boolean;
 };
+
+type CategoryId = "flows" | "suites" | "objects" | "runs";
+
+const CATEGORIES: { id: CategoryId; folderId: string; label: string; icon: typeof ListChecks }[] = [
+  { id: "flows", folderId: "folder-flows", label: "测试用例", icon: ListChecks },
+  { id: "suites", folderId: "folder-suites", label: "套件", icon: Layers },
+  { id: "objects", folderId: "folder-objects", label: "对象库", icon: Boxes },
+  { id: "runs", folderId: "folder-runs", label: "运行记录", icon: History },
+];
 
 export function ExplorerSidebar({
   siteName,
@@ -34,12 +47,18 @@ export function ExplorerSidebar({
   onRefreshWorkers,
   onOpenSpy,
   objectsState,
+  layout,
+  runInspectorActive,
 }: Props) {
   const ctx = useRunContext();
   const history = useHistoryContext();
   const [importOpen, setImportOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Flow | null>(null);
   const [filter, setFilter] = useState("");
+  // 外壳状态:topnav/rail 当前展开的分类;right 布局的 资源树/画面 标签
+  const [openCategory, setOpenCategory] = useState<CategoryId | null>(null);
+  const [rightPane, setRightPane] = useState<"tree" | "inspect">("tree");
+  const shellRef = useRef<HTMLDivElement>(null);
   const [contextMenu, setContextMenu] = useState<
     | { kind: "flow"; flow: Flow; x: number; y: number }
     | { kind: "suite"; suite: Suite; x: number; y: number }
@@ -290,39 +309,186 @@ export function ExplorerSidebar({
     </>
   );
 
-  return (
-    <>
+  // topnav/rail:点空白收起浮层
+  useEffect(() => {
+    if (openCategory == null) return;
+    const onDown = (event: MouseEvent) => {
+      if (shellRef.current && !shellRef.current.contains(event.target as Node)) {
+        setOpenCategory(null);
+      }
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [openCategory]);
+
+  // right:画面标签只在运行详情标签存在时可用;离开运行详情时自动回资源树
+  useEffect(() => {
+    if (!runInspectorActive && rightPane === "inspect") setRightPane("tree");
+  }, [runInspectorActive, rightPane]);
+
+  // right:把当前标签暴露给 CSS(资源树与运行详情的画面检查器互斥,右侧不并排两列)
+  useEffect(() => {
+    const root = document.documentElement;
+    if (layout === "right") root.dataset.rightpane = rightPane;
+    else delete root.dataset.rightpane;
+  }, [layout, rightPane]);
+
+  const fullTreeBody = !ctx.siteId ? (
+    <EmptyState>等待环境…</EmptyState>
+  ) : (
+    <ExplorerTree
+      nodes={nodes}
+      filter={filter}
+      onFilterChange={setFilter}
+      filterPlaceholder="搜索用例、套件或记录…"
+      emptyMessage={ctx.loading ? "加载中…" : "没有匹配项"}
+      filterActions={filterActions}
+      onSelectAll={history.selectAll}
+    />
+  );
+
+  const footActions = ctx.siteId ? (
+    <RunSidebarFootActions onOpenRun={onOpenRun} />
+  ) : (
+    <p className="side-actions-hint">在顶栏选择环境后，可在此运行用例。</p>
+  );
+
+  // 顶导航下拉 / 紧凑侧栏浮层共用:某一分类的资源树面板
+  const scopedPanel = (cat: (typeof CATEGORIES)[number]) => {
+    const folder = nodes.find((n) => n.id === cat.folderId);
+    return (
+      <div className="cat-panel">
+        <div className="cat-panel-head">
+          <b>{cat.label}</b>
+          <span className="side-head-sub">{siteName ?? "未选站点"}</span>
+        </div>
+        <div className="cat-panel-body">
+          {!ctx.siteId ? (
+            <EmptyState>等待环境…</EmptyState>
+          ) : (
+            <ExplorerTree
+              nodes={folder?.children ?? []}
+              filter={filter}
+              onFilterChange={setFilter}
+              filterPlaceholder={`搜索${cat.label}…`}
+              emptyMessage={ctx.loading ? "加载中…" : "没有匹配项"}
+              filterActions={filterActions}
+              onSelectAll={history.selectAll}
+            />
+          )}
+        </div>
+        <div className="cat-panel-foot">{footActions}</div>
+      </div>
+    );
+  };
+
+  let shell: ReactNode;
+
+  if (layout === "topnav") {
+    shell = (
+      <div className="topnav-wrap" ref={shellRef}>
+        {CATEGORIES.map((cat) => {
+          const Icon = cat.icon;
+          const active = openCategory === cat.id;
+          return (
+            <div key={cat.id} className="topnav-cat">
+              <button
+                type="button"
+                className={cn("topnav-cat-btn", active && "active")}
+                aria-expanded={active}
+                onClick={() => setOpenCategory(active ? null : cat.id)}
+              >
+                <Icon size={14} strokeWidth={2} aria-hidden />
+                <span>{cat.label}</span>
+              </button>
+              {active ? <div className="topnav-drop">{scopedPanel(cat)}</div> : null}
+            </div>
+          );
+        })}
+      </div>
+    );
+  } else if (layout === "rail") {
+    shell = (
+      <div className="explorer-rail-wrap" ref={shellRef}>
+        <aside className="explorer-rail">
+          {CATEGORIES.map((cat) => {
+            const Icon = cat.icon;
+            const active = openCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                className={cn("rail-btn", active && "active")}
+                aria-expanded={active}
+                title={cat.label}
+                onClick={() => setOpenCategory(active ? null : cat.id)}
+              >
+                <Icon size={18} strokeWidth={2} aria-hidden />
+                <span className="rail-btn-label">{cat.label}</span>
+              </button>
+            );
+          })}
+        </aside>
+        {openCategory ? (
+          <div className="rail-flyout">
+            {scopedPanel(CATEGORIES.find((c) => c.id === openCategory)!)}
+          </div>
+        ) : null}
+      </div>
+    );
+  } else if (layout === "right") {
+    shell = (
+      <aside className={cn("sidebar", "open", "explorer", "right-shell", rightPane === "inspect" && "inspect")}>
+        <div className="side-head">
+          <b>资源树</b>
+          <span className="side-head-sub">{siteName ?? "未选站点"}</span>
+        </div>
+        <div className="right-pane-tabs" role="tablist" aria-label="右侧面板">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={rightPane === "tree"}
+            className={rightPane === "tree" ? "active" : undefined}
+            onClick={() => setRightPane("tree")}
+          >
+            资源树
+          </button>
+          {runInspectorActive ? (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={rightPane === "inspect"}
+              className={rightPane === "inspect" ? "active" : undefined}
+              onClick={() => setRightPane("inspect")}
+              title="在运行详情右侧显示画面检查器"
+            >
+              画面
+            </button>
+          ) : null}
+        </div>
+        {rightPane === "tree" ? (
+          <>
+            <SidebarBody explorer>{fullTreeBody}</SidebarBody>
+            <SidebarFoot>{footActions}</SidebarFoot>
+          </>
+        ) : null}
+      </aside>
+    );
+  } else {
+    shell = (
       <Sidebar
         open
         explorer
         title={siteName ?? "未选站点"}
-        body={
-          <SidebarBody explorer>
-            {!ctx.siteId ? (
-              <EmptyState>等待环境…</EmptyState>
-            ) : (
-              <ExplorerTree
-                nodes={nodes}
-                filter={filter}
-                onFilterChange={setFilter}
-                filterPlaceholder="搜索用例、套件或记录…"
-                emptyMessage={ctx.loading ? "加载中…" : "没有匹配项"}
-                filterActions={filterActions}
-                onSelectAll={history.selectAll}
-              />
-            )}
-          </SidebarBody>
-        }
-        foot={
-          <SidebarFoot>
-            {ctx.siteId ? (
-              <RunSidebarFootActions onOpenRun={onOpenRun} />
-            ) : (
-              <p className="side-actions-hint">在顶栏选择环境后，可在此运行用例。</p>
-            )}
-          </SidebarFoot>
-        }
+        body={<SidebarBody explorer>{fullTreeBody}</SidebarBody>}
+        foot={<SidebarFoot>{footActions}</SidebarFoot>}
       />
+    );
+  }
+
+  return (
+    <>
+      {shell}
       <ImportFlowsModal open={importOpen} onClose={() => setImportOpen(false)} />
       <DeleteFlowModal flow={deleteTarget} onClose={() => setDeleteTarget(null)} />
       <ConfirmModal {...confirmProps} />
