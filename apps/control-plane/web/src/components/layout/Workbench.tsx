@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { cn } from "../ui";
 
 type Props = {
-  sidebar: ReactNode;
+  sidebar?: ReactNode;
   editor: ReactNode;
   rightPanel?: ReactNode;
 };

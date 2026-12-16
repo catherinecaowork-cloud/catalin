@@ -33,6 +33,19 @@
     return text.length > TRUNCATE ? text.slice(0, TRUNCATE) + "…" : text;
   };
 
+  // 通用良性噪音：浏览器/图表组件的已知无害报错，不判红。
+  // ResizeObserver loop 是 ECharts/Ant 图表容器重排的经典噪音（每个看板页都会出），
+  // 不是被测系统缺陷；录进 jsErrors 只会让所有报表页假红。
+  const BENIGN_JS_NOISE = [
+    /ResizeObserver loop completed with undelivered notifications/i,
+    /ResizeObserver loop limit exceeded/i,
+  ];
+
+  const isBenignJsNoise = (message) => {
+    const text = String(message || "");
+    return BENIGN_JS_NOISE.some((re) => re.test(text));
+  };
+
   // 右上角失败弹出：常见通知层 + 失败文案。不绑某个业务字段。
   const TOAST_SEL = [
     ".ant-message-notice",
@@ -127,10 +140,13 @@
   const originalConsoleError = console.error.bind(console);
   console.error = (...args) => {
     try {
-      push(store.consoleErrors, {
-        message: clip(args.map((a) => (a && a.message) || a).join(" ")),
-        at: Date.now(),
-      });
+      const message = args.map((a) => (a && a.message) || a).join(" ");
+      if (!isBenignJsNoise(message)) {
+        push(store.consoleErrors, {
+          message: clip(message),
+          at: Date.now(),
+        });
+      }
     } catch (_) {
       /* 探针自身不能影响页面 */
     }
@@ -140,9 +156,11 @@
   // 2) 未捕获的运行时错误。用 addEventListener 而非赋值 window.onerror，
   //    避免覆盖页面自己的处理器。
   window.addEventListener("error", (event) => {
+    const message = (event && (event.message || event.error)) || "unknown error";
+    if (isBenignJsNoise(message)) return;
     push(store.jsErrors, {
       kind: "error",
-      message: clip((event && (event.message || event.error)) || "unknown error"),
+      message: clip(message),
       at: Date.now(),
     });
   });
@@ -150,9 +168,11 @@
   // 3) 未处理的 Promise 拒绝
   window.addEventListener("unhandledrejection", (event) => {
     const reason = event && event.reason;
+    const message = (reason && (reason.message || reason)) || "unknown rejection";
+    if (isBenignJsNoise(message)) return;
     push(store.jsErrors, {
       kind: "unhandledrejection",
-      message: clip((reason && (reason.message || reason)) || "unknown rejection"),
+      message: clip(message),
       at: Date.now(),
     });
   });

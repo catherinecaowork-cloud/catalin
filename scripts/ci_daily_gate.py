@@ -80,6 +80,11 @@ class HttpGateClient:
     def get_run(self, run_id: str) -> dict[str, Any]:
         return self._client.get(f"/api/v1/runs/{run_id}").raise_for_status().json()
 
+    def run_summary(self, flow_id: str, run_id: str) -> dict[str, Any]:
+        """失败重试判定用:取该 run 的 summary 文本。"""
+        data = self.get_run(run_id)
+        return data.get("summary") or {}
+
     def close(self) -> None:
         self._client.close()
 
@@ -143,6 +148,7 @@ def run_gate(
     timeout_seconds: float = 1800.0,
     poll_seconds: float = 2.0,
     require_worker: bool = True,
+    login_retries: int = 1,
 ) -> tuple[int, list[FlowResult]]:
     if not client.healthz():
         print("控制面不可达", file=sys.stderr)
@@ -160,18 +166,12 @@ def run_gate(
     deadline = time.monotonic() + timeout_seconds
     results: list[FlowResult] = []
 
-    for flow in active:
-        name = str(flow.get("name") or flow.get("id"))
-        flow_id = str(flow["id"])
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            results.append(FlowResult(name, flow_id, None, "timeout", "总时限已到，未入队"))
-            break
+    def run_once(flow_id: str) -> FlowResult | None:
+        """单次入队并等终态;入队失败返回 None。"""
         try:
             run = client.enqueue(flow_id)
         except Exception as exc:  # noqa: BLE001
-            results.append(FlowResult(name, flow_id, None, "error", f"入队失败：{exc}"))
-            continue
+            return FlowResult(name, flow_id, None, "error", f"入队失败：{exc}")
         run_id = str(run["id"])
         status = str(run.get("status") or "queued")
         detail = ""
@@ -183,7 +183,30 @@ def run_gate(
             time.sleep(min(poll_seconds, max(0.05, deadline - time.monotonic())))
             run = client.get_run(run_id)
             status = str(run.get("status") or status)
-        results.append(FlowResult(name, flow_id, run_id, status, detail))
+        return FlowResult(name, flow_id, run_id, status, detail)
+
+    for flow in active:
+        name = str(flow.get("name") or flow.get("id"))
+        flow_id = str(flow["id"])
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            results.append(FlowResult(name, flow_id, None, "timeout", "总时限已到，未入队"))
+            break
+        item = run_once(flow_id)
+        if item is None:
+            continue
+        # 登录偶发(连续跑久会话校验偶发拒绝「用户未登录」):重试一次,
+        # 只重试疑似登录态问题,真失败(断言/定位)不重试避免掩盖信号
+        if item.status == "failed" and login_retries > 0:
+            summary = client.run_summary(flow_id, item.run_id) if hasattr(client, "run_summary") else {}
+            hint = str(summary or item.detail)
+            if "登录" in hint or "用户未登录" in hint:
+                time.sleep(5)
+                retry = run_once(flow_id)
+                if retry is not None:
+                    retry.detail = f"登录偶发重试:首次 {item.run_id} 失败"
+                    item = retry
+        results.append(item)
 
     failed = False
     for item in results:

@@ -29,6 +29,7 @@ BROWSER_SELFTESTS = frozenset(
         "selftest_matrix_grid.py",
         "selftest_size_panel.py",
         "selftest_route_idle.py",
+        "selftest_object_spy.py",
     }
 )
 

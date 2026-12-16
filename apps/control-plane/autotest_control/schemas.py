@@ -378,6 +378,13 @@ class UiObjectCreate(BaseModel):
     target: Target
 
 
+class SpyStartIn(BaseModel):
+    """发起一次对象捕获（Spy）会话。"""
+
+    credential_id: str | None = None
+    start_path: str = ""
+
+
 class UiObjectUpdate(BaseModel):
     key: str | None = None
     name: str | None = None

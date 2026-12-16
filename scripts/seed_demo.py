@@ -53,8 +53,10 @@ def main() -> int:
                     "id": "title",
                     "action": "assert",
                     "assert_kind": "text_contains",
-                    "expected": "Example Domain",
-                    "label": "断言页面出现标题文本",
+                    # IANA 的保留页已改多语言版，标题不再进 body 文本；
+                    # 英文句恒在且多年未变。
+                    "expected": "documentation examples",
+                    "label": "断言页面出现说明文本",
                 },
                 {"id": "health", "action": "pageHealth", "label": "页面体检（探针）"},
             ],

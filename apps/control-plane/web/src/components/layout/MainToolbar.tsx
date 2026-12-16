@@ -1,8 +1,37 @@
-import { CircleDot, Pause, Play, Square } from "lucide-react";
-import { useState } from "react";
+import {
+  BarChart3,
+  CircleDot,
+  Check,
+  LayoutGrid,
+  Palette,
+  PanelLeft,
+  PanelRight,
+  PanelTop,
+  PanelsTopLeft,
+  Pause,
+  Play,
+  Square,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import { useRecordContext } from "../../context/RecordContext";
 import type { useSites } from "../../hooks/useSites";
+import {
+  BRANDS,
+  BRAND_STORAGE_KEY,
+  LAYOUTS,
+  SHELLS,
+  THEMES,
+  THEME_STORAGE_KEY,
+  applyBrand,
+  applyTheme,
+  isBrandId,
+  isThemeId,
+  type BrandId,
+  type LayoutId,
+  type ShellId,
+  type ThemeId,
+} from "../../themes";
 import { RecordEnvironmentsModal } from "../record/RecordEnvironmentsModal";
 import { RecordEnvPicker } from "../record/RecordEnvPicker";
 import { cn } from "../ui";
@@ -14,13 +43,74 @@ type Props = {
   onLog: (message: string, level?: "info" | "warn" | "error") => void;
   onLaunchRecord: () => void;
   onOpenRun: () => void;
+  onOpenReport: () => void;
+  shell: ShellId;
+  onPickShell: (id: ShellId) => void;
+  layout: LayoutId;
+  onPickLayout: (id: LayoutId) => void;
 };
 
-export function MainToolbar({ sitesState, onLog, onLaunchRecord, onOpenRun }: Props) {
+export function MainToolbar({
+  sitesState,
+  onLog,
+  onLaunchRecord,
+  onOpenRun,
+  onOpenReport,
+  shell,
+  onPickShell,
+  layout,
+  onPickLayout,
+}: Props) {
   const record = useRecordContext();
   const recording = record.stage === "busy";
   // 「当前环境」是工作区级状态：explorer / 执行 / 历史 / 录制默认值都跟着它走。
   const [envManageOpen, setEnvManageOpen] = useState(false);
+  // 风格和外壳配置分开。换主题色不切换工作台 / 模块门户。
+  const [theme, setTheme] = useState<ThemeId>(() => {
+    const stored = localStorage.getItem(THEME_STORAGE_KEY);
+    return isThemeId(stored) ? stored : "classic";
+  });
+  const [brand, setBrand] = useState<BrandId>(() => {
+    const stored = localStorage.getItem(BRAND_STORAGE_KEY);
+    return isBrandId(stored) ? stored : "green";
+  });
+  const [themeOpen, setThemeOpen] = useState(false);
+  const themeRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!themeOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (themeRef.current && !themeRef.current.contains(e.target as Node)) {
+        setThemeOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setThemeOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [themeOpen]);
+
+  const pickTheme = (id: ThemeId) => {
+    setTheme(id);
+    applyTheme(id);
+  };
+
+  const pickBrand = (id: BrandId) => {
+    setBrand(id);
+    applyBrand(id);
+  };
+
+  const LAYOUT_ICONS: Record<LayoutId, typeof PanelsTopLeft> = {
+    ide: PanelsTopLeft,
+    topnav: PanelTop,
+    rail: PanelLeft,
+    right: PanelRight,
+  };
 
   return (
     <div className="main-toolbar titlebar-toolbar" role="toolbar" aria-label="主操作">
@@ -91,6 +181,130 @@ export function MainToolbar({ sitesState, onLog, onLaunchRecord, onOpenRun }: Pr
           </span>
           <span className="main-toolbar-label">运行</span>
         </button>
+
+        <button
+          type="button"
+          className="main-toolbar-action run"
+          title="报告"
+          aria-label="报告"
+          onClick={onOpenReport}
+        >
+          <span className="main-toolbar-icon">
+            <BarChart3 size={13} strokeWidth={2} aria-hidden />
+          </span>
+          <span className="main-toolbar-label">报告</span>
+        </button>
+
+        <div className="theme-picker" ref={themeRef}>
+          <button
+            type="button"
+            className="theme-picker-btn"
+            title="外观风格"
+            aria-label="外观风格"
+            aria-haspopup="listbox"
+            aria-expanded={themeOpen}
+            onClick={() => setThemeOpen((v) => !v)}
+          >
+            <Palette size={13} strokeWidth={2} aria-hidden />
+            <span>外观</span>
+          </button>
+          {themeOpen ? (
+            <div className="theme-picker-pop" role="dialog" aria-label="外观设置">
+              <div className="theme-picker-section">风格</div>
+              {THEMES.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="option"
+                  aria-selected={theme === t.id}
+                  className={cn("theme-picker-item", theme === t.id && "active")}
+                  onClick={() => pickTheme(t.id)}
+                >
+                  <span className="theme-picker-swatches" aria-hidden>
+                    {t.swatches.map((c) => (
+                      <span key={c} className="theme-picker-swatch" style={{ background: c }} />
+                    ))}
+                  </span>
+                  <span className="theme-picker-meta">
+                    <span className="theme-picker-name">{t.name}</span>
+                    <span className="theme-picker-desc">{t.desc}</span>
+                  </span>
+                  {theme === t.id ? <Check size={13} strokeWidth={2.2} aria-hidden /> : null}
+                </button>
+              ))}
+              <div className="theme-picker-section">品牌色</div>
+              {BRANDS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="option"
+                  aria-selected={brand === item.id}
+                  className={cn("theme-picker-item", brand === item.id && "active")}
+                  onClick={() => pickBrand(item.id)}
+                >
+                  <span className="theme-picker-swatches" aria-hidden>
+                    <span className="theme-picker-swatch" style={{ background: item.color }} />
+                  </span>
+                  <span className="theme-picker-meta">
+                    <span className="theme-picker-name">{item.name}</span>
+                    <span className="theme-picker-desc">{item.desc}</span>
+                  </span>
+                  {brand === item.id ? <Check size={13} strokeWidth={2.2} aria-hidden /> : null}
+                </button>
+              ))}
+              <div className="theme-picker-section">配置</div>
+              {SHELLS.map((item) => {
+                const Icon = item.id === "portal" ? LayoutGrid : PanelsTopLeft;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="option"
+                    aria-selected={shell === item.id}
+                    className={cn("theme-picker-item", shell === item.id && "active")}
+                    onClick={() => onPickShell(item.id)}
+                  >
+                    <span className="theme-picker-icon" aria-hidden>
+                      <Icon size={15} strokeWidth={2} />
+                    </span>
+                    <span className="theme-picker-meta">
+                      <span className="theme-picker-name">{item.name}</span>
+                      <span className="theme-picker-desc">{item.desc}</span>
+                    </span>
+                    {shell === item.id ? <Check size={13} strokeWidth={2.2} aria-hidden /> : null}
+                  </button>
+                );
+              })}
+              {shell === "workbench" ? (
+                <>
+                  <div className="theme-picker-section">布局</div>
+                  {LAYOUTS.map((item) => {
+                    const Icon = LAYOUT_ICONS[item.id];
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="option"
+                        aria-selected={layout === item.id}
+                        className={cn("theme-picker-item", layout === item.id && "active")}
+                        onClick={() => onPickLayout(item.id)}
+                      >
+                        <span className="theme-picker-icon" aria-hidden>
+                          <Icon size={15} strokeWidth={2} />
+                        </span>
+                        <span className="theme-picker-meta">
+                          <span className="theme-picker-name">{item.name}</span>
+                          <span className="theme-picker-desc">{item.desc}</span>
+                        </span>
+                        {layout === item.id ? <Check size={13} strokeWidth={2.2} aria-hidden /> : null}
+                      </button>
+                    );
+                  })}
+                </>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
       </div>
 
       <RecordEnvironmentsModal

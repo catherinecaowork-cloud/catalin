@@ -4,7 +4,32 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>自动化测试平台</title>
-    <link rel="icon" href="/favicon.ico" type="image/x-icon" />
+    <script>
+      // 防闪变:风格、外壳配置、工作台里的资源树位置分开应用。
+      try {
+        var t = localStorage.getItem("atp-theme");
+        if (t && t !== "classic") document.documentElement.dataset.theme = t;
+        var brand = localStorage.getItem("atp-brand");
+        if (brand === "blue" || brand === "purple" || brand === "orange") {
+          document.documentElement.dataset.brand = brand;
+        }
+        var shell = localStorage.getItem("atp-shell");
+        if (shell === "portal") {
+          document.documentElement.dataset.shell = "portal";
+          delete document.documentElement.dataset.layout;
+          delete document.documentElement.dataset.rightpane;
+        } else {
+          delete document.documentElement.dataset.shell;
+          var l = localStorage.getItem("atp-layout");
+          if (l === "topnav" || l === "rail" || l === "right") document.documentElement.dataset.layout = l;
+        }
+      } catch (e) {}
+    </script>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="icon" href="/favicon-16.png" type="image/png" sizes="16x16" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
   </head>
   <body>
     <div id="root"></div>

@@ -12,6 +12,7 @@ from autotest_control.api import (
     objects,
     onboarding,
     recordings,
+    reports,
     runs,
     sites,
     suites,
@@ -30,4 +31,5 @@ router.include_router(suites.router)
 router.include_router(runs.router)
 router.include_router(onboarding.router)
 router.include_router(recordings.router)
+router.include_router(reports.router)
 router.include_router(workers.router)

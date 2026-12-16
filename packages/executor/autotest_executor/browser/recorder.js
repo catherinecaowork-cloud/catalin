@@ -9,6 +9,10 @@
   const BADGE_ID = '__atp_recorder_badge';
   const INPUT_SETTLE_MS = 600;
   let paused = false;
+  // Spy 模式：不录步骤，只把右键命中的元素上报给对象库捕获篮。
+  // Python 侧在注入本脚本前设置 window.__atpSpyMode = true。
+  const SPY = !!window.__atpSpyMode;
+  let spyCount = 0;
 
   const inBadge = (el) => !!(el && el.closest && el.closest('#' + BADGE_ID));
 
@@ -25,6 +29,7 @@
 
   const emit = (payload) => {
     if (paused && payload.type !== 'stop') return;
+    if (SPY && !String(payload.type || '').startsWith('spy.') && payload.type !== 'stop') return;
     if (!window.__atpEmit) return;
     try {
       window.__atpEmit({ ...payload, ts: Date.now(), url: location.href });
@@ -212,6 +217,8 @@
     lastClickTs = now;
     const portal = inDropdown(el);
     const context = contextOf(el);
+    // 普通点击（含弹窗「保存/确定」）不要继承上一次下拉的 trigger_css，
+    // 否则编译器会把按钮错标成「国家/地区」这类字段名。
     const extra = portal
       ? {
           context,
@@ -219,7 +226,7 @@
           widget: lastComboInfo.widget,
           trigger_css: lastComboInfo.trigger_css,
         }
-      : { context };
+      : { context, inheritCombo: false };
     let target = decorateTarget(el, describe(el), extra);
     if (!target) {
       const label = (context && context.label) || text || el.getAttribute?.('placeholder') || el.tagName;
@@ -227,7 +234,16 @@
         candidates: [{ kind: 'text', value: String(label || 'element') }],
       };
     }
-    if (portal) rememberCombo(target, context);
+    if (portal) {
+      rememberCombo(target, context);
+    } else if (isClosingAction(el) || isActionControl(el)) {
+      // 关层/主按钮后清掉下拉残留，避免后续非 combo 点击再被污染
+      lastComboInfo = { widget: null, panel: null, trigger_css: null };
+      if (target.trigger_css) {
+        target = { ...target };
+        delete target.trigger_css;
+      }
+    }
     if (el.matches && el.matches('.el-tabs__item')) {
       lastPaneTabKey = el.id || text;
     }
@@ -446,6 +462,92 @@
       text: title,
     });
     return true;
+  };
+
+  // ---------------------------------------------------------------- Spy 捕获
+  // 只在 spy 模式安装：悬停描边让人看清「即将捕获的是它」，右键捕获。
+  // 正常的 click / input 监听一概不装，用户在页面里的操作不会产生任何步骤事件。
+  const HOVER_ATTR = 'data-atp-spy-hover';
+
+  const clearHover = () => {
+    const prev = document.querySelector(`[${HOVER_ATTR}]`);
+    if (prev) prev.removeAttribute(HOVER_ATTR);
+  };
+
+  const inFrame = () => {
+    try {
+      return window.self !== window.top;
+    } catch (_) {
+      return true; // 跨域访问 window.top 抛异常，基本可以断定在 frame 里
+    }
+  };
+
+  const emitSpyUnsupported = (reason) => {
+    emit({ type: 'spy.unsupported', reason, capture_index: ++spyCount });
+  };
+
+  const spyCapture = (el) => {
+    if (inBadge(el) || !el || !el.tagName) return;
+    if (inFrame()) {
+      emitSpyUnsupported('iframe 内的元素暂不支持');
+      return;
+    }
+    if (el.tagName === 'CANVAS' || (el.closest && el.closest('canvas'))) {
+      emitSpyUnsupported('canvas 内的元素暂不支持');
+      return;
+    }
+    const described = describe(el);
+    if (!described || !(described.candidates || []).length) {
+      emitSpyUnsupported('元素没有可用的定位候选');
+      return;
+    }
+    const fingerprint = window.__atpFingerprint ? window.__atpFingerprint(el) : null;
+    const info = widgetOf(el);
+    const panel = panelOf(el);
+    const target = {
+      candidates: described.candidates,
+      scope: described.scope || null,
+      widget: (info && info.kind) || described.widget || null,
+      panel: panel ? `${panel.kind}:${panel.attach}` : (described.panel || null),
+      trigger_css: (info && info.trigger_css) || described.trigger_css || null,
+      fingerprint,
+    };
+    emit({
+      type: 'spy.element',
+      capture_index: ++spyCount,
+      target,
+      context: contextOf(el),
+      text: (el.innerText || el.value || '').trim().slice(0, 40),
+    });
+  };
+
+  const armSpyListeners = () => {
+    const hoverStyle = document.createElement('style');
+    hoverStyle.textContent = `[${HOVER_ATTR}]{outline:2px solid #4c8bf5;outline-offset:1px;}`;
+    (document.head || document.documentElement).appendChild(hoverStyle);
+
+    document.addEventListener('mouseover', (e) => {
+      if (window.__atpDockPanelActive) return;
+      const el = eventEl(e);
+      if (inBadge(el) || !el || !el.tagName) return;
+      clearHover();
+      try {
+        el.setAttribute(HOVER_ATTR, '');
+      } catch (_) {
+        // 只影响高亮，不影响页面
+      }
+    }, { capture: true, passive: true });
+
+    document.addEventListener('mouseout', clearHover, { capture: true, passive: true });
+
+    // 不能 passive：要 preventDefault 掉原生右键菜单，换成捕获
+    document.addEventListener('contextmenu', (e) => {
+      if (window.__atpDockPanelActive) return;
+      if (inBadge(e.target) || fromBadge(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      spyCapture(eventEl(e));
+    }, { capture: true });
   };
 
   // ---------------------------------------------------------------- 监听
@@ -698,10 +800,10 @@
       <span style="display:flex;align-items:center;gap:6px">
         <span style="width:8px;height:8px;border-radius:50%;background:#e05252;
                      animation:__atp_pulse 1s infinite"></span>
-        <span id="${BADGE_ID}_status">正在录制</span> <b id="${BADGE_ID}_count">0</b> 步
+        <span id="${BADGE_ID}_status">${SPY ? '对象捕获' : '正在录制'}</span> <b id="${BADGE_ID}_count">0</b>${SPY ? ' 个' : ' 步'}
       </span>
       <button id="${BADGE_ID}_stop" style="background:#4c8bf5;color:#fff;border:none;
-              border-radius:5px;padding:5px 12px;font-weight:600;cursor:pointer">结束录制</button>`;
+              border-radius:5px;padding:5px 12px;font-weight:600;cursor:pointer">${SPY ? '结束捕获' : '结束录制'}</button>`;
     const style = document.createElement('style');
     style.textContent = '@keyframes __atp_pulse{50%{opacity:.2}}';
     badge.appendChild(style);
@@ -710,7 +812,7 @@
       e.stopPropagation();
       flushInput();
       flushScroll();
-      badge.querySelector('span').textContent = '正在整理步骤…';
+      badge.querySelector('span').textContent = SPY ? '正在结束…' : '正在整理步骤…';
       emit({ type: 'stop' });
     });
   };
@@ -722,6 +824,14 @@
   }
   // 单页应用可能整块重绘 body，掉了就补回来
   setInterval(mountBadge, 1000);
+
+  if (SPY) {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', armSpyListeners);
+    } else {
+      armSpyListeners();
+    }
+  }
 
   window.__atpLookupTableAction = lookupTableActionEl;
   window.__atpRecorder = {

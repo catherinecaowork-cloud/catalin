@@ -32,6 +32,8 @@ from autotest_protocol.events import (
     new_event,
     new_observe_snapshot_event,
     new_record_action_event,
+    new_spy_element_event,
+    new_spy_unsupported_event,
 )
 from autotest_protocol.observer import (
     LayerKind,
@@ -100,6 +102,8 @@ __all__ = [
     "new_event",
     "new_observe_snapshot_event",
     "new_record_action_event",
+    "new_spy_element_event",
+    "new_spy_unsupported_event",
     "observation_snapshot_from_event_data",
     "sort_candidates",
 ]

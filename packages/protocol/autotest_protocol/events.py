@@ -22,6 +22,8 @@ EventType = Literal[
     "log",
     "record.progress",
     "record.action",
+    "spy.element",
+    "spy.unsupported",
     "observe.snapshot",
     "run.end",
 ]
@@ -47,3 +49,13 @@ def new_observe_snapshot_event(**data: Any) -> Event:
 def new_record_action_event(**data: Any) -> Event:
     """Worker 上报单条浏览器录制动作（click/fill/choose）。"""
     return new_event("record.action", **data)
+
+
+def new_spy_element_event(**data: Any) -> Event:
+    """Worker 上报一次对象捕获：候选定位 + 语义指纹 + 所在浮层。"""
+    return new_event("spy.element", **data)
+
+
+def new_spy_unsupported_event(**data: Any) -> Event:
+    """Worker 上报一次无法捕获的元素（iframe / canvas），附原因。"""
+    return new_event("spy.unsupported", **data)

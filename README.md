@@ -131,6 +131,26 @@ python scripts\inspect_page.py http://你的站点/login --shot login.png
 
 它列出所有可交互元素及其候选定位方式，按稳定性排序，直接能抄进流程配置。
 
+### 捕获对象入库（Spy）
+
+控件「登记一次、多流程引用」的入口。控制台左下资源管理器的搜索栏点
+「捕获」按钮（或顶栏模块入口），选站点 / 凭证 / 起始路径后开始：
+
+1. 执行器开窗打开页面（登录、放行预检与录制同一条链路）
+2. 悬停会高亮即将捕获的元素，**右键**命中即捕获一条：候选定位 + 语义指纹 + 所在浮层
+3. 控制台「捕获篮」里补 key（自动建议 `区块.字段` 式短 key）、勾选要保留的候选
+4. 批量入库；key 冲突的行单独标错，不影响其余入库
+5. 之后改一处对象定义即修所有引用它的流程（步骤用 `object_id` 引用）
+
+iframe / canvas 内的元素会明确提示不支持，不产出坏对象；无指纹的元素照常入库
+但会标注「自愈退路不可用」。会话停止后捕获篮仍可编辑入库，刷新页面则视为放弃。
+
+自测（本地 fixture，含 iframe / canvas 拒绝场景）：
+
+```powershell
+python scripts\selftest_object_spy.py
+```
+
 ## 录制一条流程（P1.1 + P1.2 AI 编译）
 
 控制面不装浏览器，录制也是派给执行器的任务，而且**必须开窗**。
@@ -274,7 +294,8 @@ python scripts\selftest_probe.py
 - **下一期**（按依赖顺序，见下节）
   - 真站「现录」验收：意图 → 录制 → 观察者/编译自证 → 保存 → 二次回放
   - CI 闸门：`active` 流程进流水线，失败非零退出
-  - 对象库 Spy Web UI（API/派 job 解析已有；可视化捕捉与 Explorer 入库仍待）
+  - 对象库 Spy 代码已落地（捕获 / 入库 / Explorer 管理全链，含自测与 API 测试）；
+    余真站捕获验收与步骤改绑 `object_id` 的真站回放
   - 失败修复 UI（API：`/failure-heal/propose` 已有；控制台确认面板仍待）
   - L1 接口引擎：导 HAR / OpenAPI、变量提取、批量跑
 - 验证码、SSO、**iframe 内元素**明确不支持。
@@ -298,7 +319,10 @@ python scripts\selftest_probe.py
 2. ~~`locator-popup-fix`~~ — **代码侧已落地**（本地 Ant Design 浮层 fixture 回归全绿）；余真站连续回放
 3. 真站「现录」验收 — 需先在真站确认 2 的浮层路径
 4. `ci-daily-gate` — `active` 流程进流水线 — 需先有稳定浮层路径，否则闸门天天红
-5. 对象库 + Spy，然后 L1 接口引擎（HAR）；数据驱动与检查点暂缓
+5. ~~对象库 + Spy~~ — **代码已落地（2026-12-01）**：job kind `spy`、右键捕获（候选 +
+   语义指纹 + 浮层）、控制台捕获篮与 Explorer 对象分组、批量入库走既有对象 API；
+   零新表零新协议字段。余真站捕获验收与 `object_id` 改绑回放（`object-spy-ui` change），
+   然后 L1 接口引擎（HAR）；数据驱动与检查点暂缓
 
 理由与完整排期见 `docs/platform-restructure-plan.md`。
 

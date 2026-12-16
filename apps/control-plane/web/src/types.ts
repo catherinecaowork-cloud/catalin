@@ -71,6 +71,38 @@ export type RunRecord = {
   created_at: string;
 };
 
+export type ReportStep = {
+  seq: number;
+  step_id: string;
+  label: string;
+  action: string;
+  status: string;
+  message: string;
+  elapsed_ms: number;
+  screenshot?: string | null;
+};
+
+export type ReportData = {
+  overview: {
+    run_id: string;
+    run_kind: string;
+    flow_name: string;
+    site_name: string;
+    status: string;
+    verdict: string;
+    started_at: string;
+    finished_at: string;
+    duration_seconds: number;
+    counts: { passed: number; failed: number; skipped: number };
+    total_steps: number;
+  };
+  steps: ReportStep[];
+  charts: {
+    status_counts: { passed: number; failed: number; skipped: number; total?: number };
+    step_durations: Array<{ label: string; ms: number; status: string }>;
+  };
+};
+
 export type RunStep = {
   stepId: string;
   label: string;
@@ -191,12 +223,60 @@ export type Worker = {
   platform: string;
 };
 
-export type ModuleKind = "site" | "record" | "run" | "history" | "log";
+export type ModuleKind = "site" | "record" | "run" | "history" | "log" | "spy" | "report";
 
 export type EditorTab = {
   id: string;
   kind: ModuleKind;
   title: string;
+};
+
+export type UiObject = {
+  id: string;
+  site_id: string;
+  key: string;
+  name: string;
+  target: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+};
+
+export type SpyCandidate = {
+  kind: string;
+  value: string;
+  name?: string | null;
+};
+
+export type SpyFingerprint = {
+  tag?: string | null;
+  role?: string | null;
+  name?: string | null;
+  label?: string | null;
+  placeholder?: string | null;
+  text?: string | null;
+  section?: string | null;
+  grid_row?: string | null;
+  grid_col?: string | null;
+  index?: number | null;
+} | null;
+
+export type SpyTarget = {
+  candidates: SpyCandidate[];
+  scope?: { kind?: string; name?: string | null; css?: string | null } | null;
+  widget?: string | null;
+  panel?: string | null;
+  trigger_css?: string | null;
+  fingerprint?: SpyFingerprint;
+};
+
+/** 一条捕获（spy.element）或一条不可捕获提示（spy.unsupported）。 */
+export type SpyCapture = {
+  capture_index: number;
+  text?: string | null;
+  label?: string | null;
+  target?: SpyTarget;
+  context?: Record<string, unknown> | null;
+  reason?: string | null;
 };
 
 export const MODULES: Record<
@@ -208,4 +288,6 @@ export const MODULES: Record<
   run: { title: "运行", color: "var(--c-run)", description: "回放与套件" },
   history: { title: "历史", color: "var(--c-history)", description: "运行记录与产物" },
   log: { title: "日志", color: "var(--c-log)", description: "底栏实时输出" },
+  spy: { title: "对象捕获", color: "var(--c-site)", description: "右键捕获页面元素，登记进对象库" },
+  report: { title: "报告", color: "var(--c-history)", description: "运行总结、图表与报告导出" },
 };
