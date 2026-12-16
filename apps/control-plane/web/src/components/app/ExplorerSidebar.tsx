@@ -55,7 +55,6 @@ export function ExplorerSidebar({
   const [importOpen, setImportOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Flow | null>(null);
   const [filter, setFilter] = useState("");
-  // 外壳状态:topnav/rail 当前展开的分类;right 布局的 资源树/画面 标签
   const [openCategory, setOpenCategory] = useState<CategoryId | null>(null);
   const [rightPane, setRightPane] = useState<"tree" | "inspect">("tree");
   const shellRef = useRef<HTMLDivElement>(null);
@@ -74,12 +73,9 @@ export function ExplorerSidebar({
   const picked = history.selected.size;
 
   const nodes = useMemo((): ExplorerNode[] => {
-    // 冒烟流程按「冒烟 · A > B > C」分层成真树形;其余流程保持平铺。
-    // 名字里的 > 只是字符,树形折叠在 ExplorerTree 已有,这里只做组装。
     const SMOKE_PREFIX = "冒烟 · ";
     const plainFlows: Flow[] = [];
     const smokeRoot = new Map<string, Map<string, Flow[]>>();
-    // 两层结构:模块 → 子模块(可为空) → 流程;三层以上的尾段并入子模块名
     for (const flow of ctx.flows) {
       if (!flow.name.startsWith(SMOKE_PREFIX)) {
         plainFlows.push(flow);
@@ -90,12 +86,12 @@ export function ExplorerSidebar({
         plainFlows.push(flow);
         continue;
       }
-      const module = segments[0];
+      const moduleName = segments[0];
       const rest = segments.slice(1);
       const sub = rest.length > 1 ? rest.slice(0, -1).join(" > ") : "";
       const leafName = rest[rest.length - 1];
-      if (!smokeRoot.has(module)) smokeRoot.set(module, new Map());
-      const subMap = smokeRoot.get(module)!;
+      if (!smokeRoot.has(moduleName)) smokeRoot.set(moduleName, new Map());
+      const subMap = smokeRoot.get(moduleName)!;
       const key = sub || "";
       if (!subMap.has(key)) subMap.set(key, []);
       subMap.get(key)!.push({ ...flow, name: leafName });
@@ -130,7 +126,6 @@ export function ExplorerSidebar({
 
     const flowNodes: ExplorerNode[] = plainFlows.map(flowNode);
 
-    // 「冒烟」总文件夹:模块 → 子模块 → 流程
     const smokeFolder: ExplorerNode | null = smokeRoot.size
       ? {
           id: "folder-smoke",
@@ -148,8 +143,6 @@ export function ExplorerSidebar({
                 sub: `${flows.length} 条`,
                 children: flows.map(flowNode),
               }));
-            // 直接挂在模块下的叶子(如 款式 > 款式工序):并入一个与模块同名的子文件夹,
-            // 避免叶子和文件夹混在一层
             return {
               id: `smoke-${moduleName}`,
               kind: "folder" as const,
@@ -249,14 +242,7 @@ export function ExplorerSidebar({
         children: runNodes,
       },
     ];
-  }, [
-    ctx,
-    history,
-    objectsState.objects,
-    onOpenRun,
-    onOpenRunModule,
-    picked,
-  ]);
+  }, [ctx, history, objectsState.objects, onOpenRun, onOpenRunModule, picked]);
 
   const filterActions = (
     <>
@@ -309,7 +295,6 @@ export function ExplorerSidebar({
     </>
   );
 
-  // topnav/rail:点空白收起浮层
   useEffect(() => {
     if (openCategory == null) return;
     const onDown = (event: MouseEvent) => {
@@ -321,12 +306,10 @@ export function ExplorerSidebar({
     return () => document.removeEventListener("mousedown", onDown);
   }, [openCategory]);
 
-  // right:画面标签只在运行详情标签存在时可用;离开运行详情时自动回资源树
   useEffect(() => {
     if (!runInspectorActive && rightPane === "inspect") setRightPane("tree");
   }, [runInspectorActive, rightPane]);
 
-  // right:把当前标签暴露给 CSS(资源树与运行详情的画面检查器互斥,右侧不并排两列)
   useEffect(() => {
     const root = document.documentElement;
     if (layout === "right") root.dataset.rightpane = rightPane;
@@ -353,7 +336,6 @@ export function ExplorerSidebar({
     <p className="side-actions-hint">在顶栏选择环境后，可在此运行用例。</p>
   );
 
-  // 顶导航下拉 / 紧凑侧栏浮层共用:某一分类的资源树面板
   const scopedPanel = (cat: (typeof CATEGORIES)[number]) => {
     const folder = nodes.find((n) => n.id === cat.folderId);
     return (
@@ -430,9 +412,7 @@ export function ExplorerSidebar({
           })}
         </aside>
         {openCategory ? (
-          <div className="rail-flyout">
-            {scopedPanel(CATEGORIES.find((c) => c.id === openCategory)!)}
-          </div>
+          <div className="rail-flyout">{scopedPanel(CATEGORIES.find((c) => c.id === openCategory)!)}</div>
         ) : null}
       </div>
     );
@@ -499,9 +479,7 @@ export function ExplorerSidebar({
           onRename={() => setRenameTarget({ kind: "flow", flow: contextMenu.flow })}
           onConfigureSetup={() => setSetupModalFlow(contextMenu.flow)}
           onDelete={
-            contextMenu.flow.status === "draft"
-              ? () => setDeleteTarget(contextMenu.flow)
-              : undefined
+            contextMenu.flow.status === "draft" ? () => setDeleteTarget(contextMenu.flow) : undefined
           }
           deleteLabel="删除草稿"
           onClose={() => setContextMenu(null)}

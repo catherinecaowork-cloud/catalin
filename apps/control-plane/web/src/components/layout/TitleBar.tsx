@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 
 type Props = {
   toolbar: ReactNode;
-  tabs: ReactNode;
   status: ReactNode;
+  tabs?: ReactNode;
 };
 
 export function TitleBar({ toolbar, tabs, status }: Props) {
@@ -14,7 +14,7 @@ export function TitleBar({ toolbar, tabs, status }: Props) {
         <span className="brand-name">Catalin</span>
       </div>
       {toolbar}
-      {tabs}
+      {tabs ?? <div className="titlebar-fill" />}
       {status}
     </header>
   );

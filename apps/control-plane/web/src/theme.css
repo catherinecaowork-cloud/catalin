@@ -26,6 +26,12 @@
   --c-history: #455a64;
   --c-log: #546e7a;
   --accent: #1565c0;
+  /* 品牌色：门户链接和主按钮。默认绿色。通过/失败不跟品牌色走。 */
+  --brand: #2e7d32;
+  --brand-hover: #256628;
+  --brand-border: #1b5e20;
+  --brand-soft: #e8f5e9;
+  --brand-line: #a5d6a7;
 
   /* 状态浅底 */
   --bg-selected: #cce8ff;
@@ -65,6 +71,11 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 0;
+}
+
+.titlebar-fill {
+  flex: 1;
+  min-width: 0;
 }
 
 .titlebar {
@@ -658,13 +669,13 @@ body {
 
 .main-toolbar-action.run {
   color: #fff;
-  background: var(--c-run);
-  border-color: #1b5e20;
+  background: var(--brand);
+  border-color: var(--brand-border);
 }
 
 .main-toolbar-action.run:hover {
-  background: #256628;
-  border-color: #1b5e20;
+  background: var(--brand-hover);
+  border-color: var(--brand-border);
   color: #fff;
 }
 
@@ -1309,13 +1320,13 @@ body {
 }
 
 .start-cta.primary {
-  background: var(--c-run);
-  border-color: #1b5e20;
+  background: var(--brand);
+  border-color: var(--brand-border);
   color: #fff;
 }
 
 .start-cta.primary:hover {
-  background: #256628;
+  background: var(--brand-hover);
 }
 
 .start-cta.ghost:hover {
@@ -1346,7 +1357,7 @@ body {
   margin-left: auto;
   border: 0;
   background: transparent;
-  color: var(--accent);
+  color: var(--brand);
   cursor: pointer;
   font: inherit;
   font-size: 11px;
@@ -1975,9 +1986,9 @@ body {
 }
 
 .cmd.go {
-  background: #e8f5e9;
-  border-color: #a5d6a7;
-  color: var(--c-run);
+  background: var(--brand-soft);
+  border-color: var(--brand-line);
+  color: var(--brand);
 }
 
 .cmd.danger {
@@ -4606,4 +4617,358 @@ html[data-layout="right"] .sidebar {
 /* 资源树模式下,运行详情右侧的画面检查器让位(不并排两列) */
 html[data-layout="right"][data-rightpane="tree"] .run-workspace .split-inspect {
   display: none;
+}
+
+/* ============================================================
+ * 模块门户。结构不写进主题选择器,换主题色不会把外壳改回去。
+ * ============================================================ */
+
+html[data-shell="portal"][data-layout][data-rightpane] .run-workspace .split-inspect {
+  display: flex;
+}
+
+.start-page.portal-home {
+  max-width: none;
+  margin: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 24px 28px 28px;
+  gap: 0;
+}
+
+.portal-title-line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.portal-title-line h2,
+.portal-title-line .muted {
+  margin: 0;
+}
+
+.portal-title-slash {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.portal-mark {
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  color: var(--text-section);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.portal-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0 18px;
+}
+
+.portal-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 108px;
+  padding: 12px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  background: var(--bg-editor);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+}
+
+.portal-card:hover {
+  background: var(--bg-hover);
+  border-color: var(--border);
+}
+
+.portal-card-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.portal-card-count {
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.portal-card-detail {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.portal-card-name svg {
+  color: var(--brand);
+}
+
+.portal-card-enter {
+  margin-top: auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand);
+}
+
+.portal-home-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  width: 100%;
+}
+
+.portal-home-split .start-next {
+  flex-direction: column;
+  align-items: flex-start;
+  border-bottom: 0;
+  padding: 0;
+}
+
+.portal-home-split .start-next-actions {
+  justify-content: flex-start;
+}
+
+.portal-home-split .start-recent {
+  margin-top: 0;
+}
+
+.portal-home .start-recent-cols,
+.portal-home .start-recent-row {
+  grid-template-columns: 72px 72px minmax(0, 1fr) 56px;
+}
+
+.start-recent-cols {
+  display: grid;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border-light);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.start-recent-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.start-recent-time,
+.start-recent-dur {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.start-recent-time {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.portal-frame {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.portal-nav {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-toolbar);
+  min-width: 0;
+}
+
+.portal-nav-trail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.portal-nav-home,
+.portal-nav-link {
+  border: 0;
+  background: transparent;
+  color: var(--brand);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0;
+}
+
+.portal-nav-home:hover,
+.portal-nav-link:hover {
+  text-decoration: underline;
+}
+
+.portal-nav-sep {
+  color: var(--muted);
+}
+
+.portal-nav-current {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.portal-nav-modules {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+.portal-nav-module {
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-section);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.portal-nav-module:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.portal-nav-module.active {
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-weight: 650;
+  border-color: var(--brand-line);
+}
+
+.portal-nav-aside {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+.portal-frame-body {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.portal-frame-body > .run-workspace,
+.portal-frame-body > .portal-module,
+.portal-frame-body > .editor-view,
+.portal-frame-body > .report-workspace,
+.portal-frame-body > .spy-workspace,
+.portal-frame-body > .spy-empty {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.portal-module {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-editor);
+}
+
+.portal-module-actions {
+  flex: none;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-light);
+  background: var(--bg-panel);
+}
+
+.portal-module .run-foot {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.portal-module .run-foot-section {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.portal-module .run-foot-actions .cmd {
+  flex: 0 0 auto;
+}
+
+.portal-module-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 12px 10px;
+}
+
+.portal-module-list .explorer-tree {
+  flex: 1;
+  min-height: 0;
+}
+
+.portal-module .tree-node .name {
+  flex: 0 1 auto;
+}
+
+.portal-module .explorer-item .sub {
+  margin-left: 8px;
+}
+
+/* 品牌色只覆盖颜色变量。外壳和通过/失败不在这里。 */
+html[data-brand="blue"] {
+  --brand: #1565c0;
+  --brand-hover: #0d47a1;
+  --brand-border: #0d47a1;
+  --brand-soft: #e3f2fd;
+  --brand-line: #90caf9;
+}
+
+html[data-brand="purple"] {
+  --brand: #7b1fa2;
+  --brand-hover: #6a1b9a;
+  --brand-border: #6a1b9a;
+  --brand-soft: #f3e5f5;
+  --brand-line: #ce93d8;
+}
+
+html[data-brand="orange"] {
+  --brand: #ef6c00;
+  --brand-hover: #e65100;
+  --brand-border: #e65100;
+  --brand-soft: #fff3e0;
+  --brand-line: #ffcc80;
 }

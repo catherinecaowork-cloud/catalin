@@ -17,7 +17,17 @@ import { useLog } from "./hooks/useLog";
 import { useObjects } from "./hooks/useObjects";
 import { useSites } from "./hooks/useSites";
 import { useWorker } from "./hooks/useWorker";
-import { applyLayout, isLayoutId, LAYOUT_STORAGE_KEY, type LayoutId } from "./themes";
+import type { AppView, PortalModuleId } from "./portal";
+import {
+  applyLayout,
+  applyShell,
+  isLayoutId,
+  isShellId,
+  LAYOUT_STORAGE_KEY,
+  SHELL_STORAGE_KEY,
+  type LayoutId,
+  type ShellId,
+} from "./themes";
 import type { EditorTab, ModuleKind } from "./types";
 import {
   isModuleTab,
@@ -86,19 +96,42 @@ function AppWorkbenchBody({
   const objectsState = useObjects(sitesState.selectedSiteId, onLog);
   const { notifyRunFinished } = useHistoryContext();
   const [recordModalOpen, setRecordModalOpen] = useState(false);
-  const [editorTabs, setEditorTabs] = useState<EditorTab[]>([]);
-  const [activeTabId, setActiveTabId] = useState<string | null>(null);
-  const [lastHeaded, setLastHeaded] = useState(false);
-  // 整站布局外壳(外观模块),资源树位置是唯一变量
+  const [shell, setShell] = useState<ShellId>(() => {
+    const stored = localStorage.getItem(SHELL_STORAGE_KEY);
+    return isShellId(stored) ? stored : "workbench";
+  });
   const [layout, setLayout] = useState<LayoutId>(() => {
     const stored = localStorage.getItem(LAYOUT_STORAGE_KEY);
     return isLayoutId(stored) ? stored : "ide";
   });
+  const [editorTabs, setEditorTabs] = useState<EditorTab[]>([]);
+  const [activeTabId, setActiveTabId] = useState<string | null>(null);
+  const [view, setView] = useState<AppView>({ kind: "portal" });
+  const [recordPlace, setRecordPlace] = useState<{ runId: string; title: string } | null>(null);
+  const [spyPlace, setSpyPlace] = useState<{ runId: string | null; title: string }>({
+    runId: null,
+    title: "对象捕获",
+  });
+  const [lastHeaded, setLastHeaded] = useState(false);
+
+  const pickShell = useCallback(
+    (id: ShellId) => {
+      setShell(id);
+      applyShell(id);
+      if (id === "workbench") applyLayout(layout);
+    },
+    [layout],
+  );
 
   const pickLayout = useCallback((id: LayoutId) => {
     setLayout(id);
     applyLayout(id);
   }, []);
+
+  useEffect(() => {
+    applyShell(shell);
+    if (shell === "workbench") applyLayout(layout);
+  }, [shell, layout]);
 
   useEffect(() => {
     if (sitesState.error) onLog(`站点加载失败：${sitesState.error}`, "error");
@@ -108,13 +141,10 @@ function AppWorkbenchBody({
     () => editorTabs.find((tab) => tab.id === activeTabId) ?? null,
     [editorTabs, activeTabId],
   );
-
   const activeRunId = activeTab ? parseRunTabId(activeTab.id) : null;
   const activeRecRunId = activeTab ? parseRecTabId(activeTab.id) : null;
-  // 右侧布局需要知道当前是否在运行详情页(资源树/画面 标签互斥)
-  const runInspectorActive = activeRunId != null;
 
-  const openModule = useCallback(
+  const openEditorModule = useCallback(
     (kind: ModuleKind) => {
       const existing = editorTabs.find((tab) => tab.kind === kind && isModuleTab(tab.id));
       if (existing) {
@@ -130,35 +160,74 @@ function AppWorkbenchBody({
     [editorTabs, onToggleLog],
   );
 
-  const openRunTab = useCallback((runId: string, title: string, headed = false) => {
-    const tabId = runTabId(runId);
-    setLastHeaded(headed);
-    setEditorTabs((prev) => {
-      if (prev.some((tab) => tab.id === tabId)) return prev;
-      return [...prev, { id: tabId, kind: "run", title }];
-    });
-    setActiveTabId(tabId);
+  const openPortal = useCallback(() => {
+    setView({ kind: "portal" });
   }, []);
 
-  const openRecordTab = useCallback((runId: string, title: string) => {
-    const tabId = recTabId(runId);
-    setLastHeaded(true);
-    setEditorTabs((prev) => {
-      if (prev.some((tab) => tab.id === tabId)) return prev;
-      return [...prev, { id: tabId, kind: "record", title }];
-    });
-    setActiveTabId(tabId);
+  const openPortalModule = useCallback((module: PortalModuleId) => {
+    setView({ kind: "module", module });
   }, []);
 
-  const openSpyTab = useCallback((runId: string, title: string) => {
-    const tabId = spyTabId(runId);
-    setLastHeaded(true);
-    setEditorTabs((prev) => {
-      if (prev.some((tab) => tab.id === tabId)) return prev;
-      return [...prev, { id: tabId, kind: "spy", title }];
-    });
-    setActiveTabId(tabId);
-  }, []);
+  const openRun = useCallback(
+    (runId: string, title: string, headed = false) => {
+      setLastHeaded(headed);
+      if (shell === "portal") {
+        setView({ kind: "run", runId, title });
+        return;
+      }
+      const tabId = runTabId(runId);
+      setEditorTabs((prev) => {
+        if (prev.some((tab) => tab.id === tabId)) return prev;
+        return [...prev, { id: tabId, kind: "run", title }];
+      });
+      setActiveTabId(tabId);
+    },
+    [shell],
+  );
+
+  const openRecordTab = useCallback(
+    (runId: string, title: string) => {
+      setLastHeaded(true);
+      setRecordPlace({ runId, title });
+      if (shell === "portal") {
+        setView({ kind: "record", runId, title });
+        return;
+      }
+      const tabId = recTabId(runId);
+      setEditorTabs((prev) => {
+        if (prev.some((tab) => tab.id === tabId)) return prev;
+        return [...prev, { id: tabId, kind: "record", title }];
+      });
+      setActiveTabId(tabId);
+    },
+    [shell],
+  );
+
+  const openSpy = useCallback(() => {
+    if (shell === "portal") {
+      setView({ kind: "spy", runId: spyPlace.runId, title: spyPlace.title });
+      return;
+    }
+    openEditorModule("spy");
+  }, [openEditorModule, shell, spyPlace.runId, spyPlace.title]);
+
+  const openSpyTab = useCallback(
+    (runId: string, title: string) => {
+      setLastHeaded(true);
+      setSpyPlace({ runId, title });
+      if (shell === "portal") {
+        setView({ kind: "spy", runId, title });
+        return;
+      }
+      const tabId = spyTabId(runId);
+      setEditorTabs((prev) => {
+        if (prev.some((tab) => tab.id === tabId)) return prev;
+        return [...prev, { id: tabId, kind: "spy", title }];
+      });
+      setActiveTabId(tabId);
+    },
+    [shell],
+  );
 
   const closeTab = useCallback(
     (tabId: string) => {
@@ -173,6 +242,63 @@ function AppWorkbenchBody({
     [activeTabId],
   );
 
+  const recordResume =
+    recordPlace && view.kind !== "record"
+      ? {
+          title: recordPlace.title,
+          onOpen: () =>
+            setView({ kind: "record", runId: recordPlace.runId, title: recordPlace.title }),
+        }
+      : null;
+
+  const editor = (
+    <AppEditor
+      shell={shell}
+      activeTab={activeTab}
+      activeRunId={activeRunId}
+      activeRecRunId={activeRecRunId}
+      view={view}
+      siteId={sitesState.selectedSiteId}
+      siteCredentials={sitesState.credentials}
+      workersOnline={worker.online}
+      workers={worker.workers}
+      lastHeaded={lastHeaded}
+      logLines={logLines}
+      logOpen={logOpen}
+      onClearLog={onClearLog}
+      onToggleLog={onToggleLog}
+      onOpenRecord={() => setRecordModalOpen(true)}
+      onOpenPortal={openPortal}
+      onOpenModule={openPortalModule}
+      onOpenRunModule={() => openEditorModule("run")}
+      onOpenHistory={() => openEditorModule("history")}
+      onOpenRunRecord={openRun}
+      onOpenSpy={openSpy}
+      onOpenSpyTab={openSpyTab}
+      onRefreshWorkers={() => void worker.refresh()}
+      objectsState={objectsState}
+      objectCount={objectsState.objects.length}
+      recordResume={recordResume}
+      onLog={onLog}
+      onFollowBatch={(runId, title) => openRun(runId, title, lastHeaded)}
+      onRunEnd={notifyRunFinished}
+    />
+  );
+
+  const explorer =
+    shell === "workbench" ? (
+      <ExplorerSidebar
+        siteName={sitesState.selectedSite?.name ?? null}
+        onOpenRun={openRun}
+        onOpenRunModule={() => openEditorModule("run")}
+        onRefreshWorkers={() => void worker.refresh()}
+        onOpenSpy={() => openEditorModule("spy")}
+        objectsState={objectsState}
+        layout={layout}
+        runInspectorActive={activeRunId != null}
+      />
+    ) : null;
+
   return (
     <RunProvider siteId={sitesState.selectedSiteId} sites={sitesState.sites} onLog={onLog}>
       <RecordProviderWithFlowSync
@@ -186,20 +312,28 @@ function AppWorkbenchBody({
       >
         <TitleBar
           tabs={
-            <TabStrip
-              tabs={editorTabs}
-              activeTabId={activeTabId}
-              onSelect={setActiveTabId}
-              onClose={closeTab}
-            />
+            shell === "workbench" ? (
+              <TabStrip
+                tabs={editorTabs}
+                activeTabId={activeTabId}
+                onSelect={setActiveTabId}
+                onClose={closeTab}
+              />
+            ) : null
           }
           toolbar={
             <MainToolbar
               sitesState={sitesState}
               onLog={onLog}
               onLaunchRecord={() => setRecordModalOpen(true)}
-              onOpenRun={() => openModule("run")}
-              onOpenReport={() => openModule("report")}
+              onOpenRun={() =>
+                shell === "portal" ? openPortalModule("flows") : openEditorModule("run")
+              }
+              onOpenReport={() =>
+                shell === "portal" ? setView({ kind: "report" }) : openEditorModule("report")
+              }
+              shell={shell}
+              onPickShell={pickShell}
               layout={layout}
               onPickLayout={pickLayout}
             />
@@ -220,55 +354,14 @@ function AppWorkbenchBody({
           }
         />
 
-        {/* 布局外壳:资源树位置是唯一变量,页面内容(首页/用例/录制/运行/报告)不变 */}
-        {(() => {
-          const explorer = (
-            <ExplorerSidebar
-              siteName={sitesState.selectedSite?.name ?? null}
-              onOpenRun={openRunTab}
-              onOpenRunModule={() => openModule("run")}
-              onRefreshWorkers={() => void worker.refresh()}
-              onOpenSpy={() => openModule("spy")}
-              objectsState={objectsState}
-              layout={layout}
-              runInspectorActive={runInspectorActive}
-            />
-          );
-          const editor = (
-            <AppEditor
-              activeTab={activeTab}
-              activeRunId={activeRunId}
-              activeRecRunId={activeRecRunId}
-              siteId={sitesState.selectedSiteId}
-              siteCredentials={sitesState.credentials}
-              workersOnline={worker.online}
-              workers={worker.workers}
-              lastHeaded={lastHeaded}
-              logLines={logLines}
-              logOpen={logOpen}
-              onClearLog={onClearLog}
-              onToggleLog={onToggleLog}
-              onOpenRecord={() => setRecordModalOpen(true)}
-              onOpenRunModule={() => openModule("run")}
-              onOpenHistory={() => openModule("history")}
-              onOpenRunRecord={openRunTab}
-              onOpenSpyTab={openSpyTab}
-              onObjectsChanged={() => void objectsState.refresh()}
-              onLog={onLog}
-              onFollowBatch={(runId, title) => openRunTab(runId, title, lastHeaded)}
-              onRunEnd={notifyRunFinished}
-            />
-          );
-          if (layout === "topnav") {
-            return (
-              <>
-                {explorer}
-                <Workbench editor={editor} />
-              </>
-            );
-          }
-          return <Workbench sidebar={explorer} editor={editor} />;
-        })()}
+        {shell === "workbench" && layout === "topnav" ? (
+          <>
+            {explorer}
+            <Workbench editor={editor} />
+          </>
+        ) : (
+          <Workbench sidebar={explorer ?? undefined} editor={editor} />
+        )}
 
         <RecordWebModal
           open={recordModalOpen}
